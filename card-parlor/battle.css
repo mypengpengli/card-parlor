@@ -1,0 +1,24 @@
+.battle-stage{position:absolute;pointer-events:none;width:460px;height:378px;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2}
+.in-combat .duel-link,.in-combat .duel-center>small{display:none}
+.in-combat .duel-center{left:0;right:0;top:0;height:100%;z-index:1}
+.in-combat .duel-center h2,.in-combat .duel-center .spell-emblem,.in-combat .duel-center .duel-emblem,.in-combat .duel-center p{position:absolute;left:32px;top:6px;width:208px;margin:0;height:auto;display:block;line-height:1.5;text-align:left;font-size:20px;letter-spacing:3px;color:#ffe4a3;text-shadow:0 2px 5px #071729;transform:none;border:0;background:none;box-shadow:none;animation:none}
+.in-combat .duel-center .spell-emblem,.in-combat .duel-center .duel-emblem{top:40px;font-size:15px;letter-spacing:1px;color:#c6f4ef}
+.in-combat .duel-center p{top:66px;font-size:12px;letter-spacing:1px;color:#c2d3d9}
+.in-combat .duel-center #clash-vfx{top:50%;left:50%;width:248px;height:139px;opacity:.8}
+.in-combat .reveal-seat.seat-0,.in-combat .reveal-seat.seat-2{width:380px;height:81px;padding:8px 96px 6px 94px}
+.in-combat .seat-0 .reveal-person,.in-combat .seat-2 .reveal-person{top:5px;gap:3px;left:7px}
+.in-combat .seat-0 .reveal-person small,.in-combat .seat-2 .reveal-person small{display:none}
+.in-combat .seat-0 .power-label,.in-combat .seat-2 .power-label{position:absolute;right:5px;top:10px;width:88px;display:flex;flex-direction:column;gap:1px;margin:0}
+.in-combat .seat-0 .power-label small,.in-combat .seat-2 .power-label small{display:none}
+.in-combat .reveal-seat.dueling{animation:none}
+.in-combat .score-fly{top:auto;bottom:-26px;right:12px;font-size:21px;line-height:24px;padding:1px 9px;background:#102636;border-radius:6px;animation:none;text-shadow:none}
+.in-combat .seat-0 .score-fly{bottom:auto;top:-26px}
+#app:not(.scene-paused) .in-combat .score-fly{animation:combat-score .22s ease-out var(--hit) backwards}
+@keyframes combat-score{from{opacity:0;transform:translateY(6px) scale(.7)}to{opacity:1;transform:none}}
+.in-combat .seat-1{left:25px}.in-combat .seat-3{right:25px}
+.in-combat .reveal-seat.seat-1,.in-combat .reveal-seat.seat-3{width:207px;padding:9px 11px}
+.in-combat .duel-center .duel-emblem:before,.in-combat .duel-center .duel-emblem:after{display:none}
+.no-motion .in-combat .score-fly{animation:none!important}
+.in-combat{height:378px;top:calc(50% - 204px);bottom:auto}
+.in-combat .duel-center h2,.in-combat .duel-center p,.in-combat .duel-center .spell-emblem,.in-combat .duel-center .duel-emblem{left:45px}
+.in-combat .reveal-seat.seat-1{left:37px}.in-combat .reveal-seat.seat-3{right:37px}

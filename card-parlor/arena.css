@@ -1,0 +1,74 @@
+.duel-game[data-world="0"]{--aura:#82ebd3;--veil:#063f43}
+.duel-game[data-world="1"]{--aura:#c2c1ff;--veil:#352763}
+.duel-game[data-world="2"]{--aura:#ffd985;--veil:#66374a}
+.duel-game[data-world] .realm-sky:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 21%,var(--veil) 110%);opacity:.68}
+.in-combat .reveal-seat{background:linear-gradient(120deg,#071b2bf7,#16374ce8);border-color:#7593a17a}
+.in-combat .reveal-seat.winning{border-color:#ffe499;box-shadow:inset 0 0 32px #93662c63,0 0 14px #ffc55655;background:linear-gradient(115deg,#53402cee,#152f42)}
+.in-combat .reveal-seat.losing{border-color:#8c9fb1;box-shadow:none}
+.in-combat.contact .reveal-seat.losing{border-color:#ff9e89;box-shadow:inset 0 0 17px #cf64532b}
+.in-combat:not(.contact) .winning .pixel-avatar:after{content:'施法'}
+.in-combat .duel-center:before,.battle-tally{position:absolute;top:6px;width:208px;height:86px;border-radius:7px;background:linear-gradient(115deg,#071827ed,#132739ac);border-left:3px solid var(--aura);box-shadow:0 4px 15px #03102144}
+.in-combat .duel-center:before{content:'';left:37px}
+.in-combat .duel-center h2,.in-combat .duel-center .spell-emblem,.in-combat .duel-center .duel-emblem,.in-combat .duel-center p{left:51px;width:190px}
+.in-combat .duel-center h2{font-size:13px;color:var(--aura);top:11px}
+.in-combat .duel-center .spell-emblem,.in-combat .duel-center .duel-emblem{top:29px;font-weight:bold;font-size:19px;letter-spacing:2px;color:#ffe7a9}
+.in-combat .duel-center .spell-emblem:after{width:174px}
+.in-combat .duel-center p{top:65px;letter-spacing:0;color:#e1e6ed}
+.battle-tally{right:37px;padding:11px 10px;border-left:0;border-right:3px solid var(--aura);color:var(--aura);height:80px;font-size:13px}
+.battle-tally>div{display:flex;justify-content:space-between;align-items:center}
+.battle-chain{margin-top:9px;gap:4px}
+.battle-chain span{color:#c2cddd;background:#ffffff0d;border-radius:4px;padding:6px 4px;font-size:12px}
+.battle-chain .won{color:#ffd68a;background:#9a6b2c66}.battle-chain .lost{color:#ffa596;background:#78414c69}.battle-chain .draw{color:white}
+.battle-chain b{font:700 15px Georgia;color:#ffe7ab}
+.in-combat .score-fly{font-size:20px;border:1px solid #d3af6777;bottom:-27px}
+.in-combat .score-fly.negative{color:#ffb9a4;border-color:#ff927086}
+.in-combat .seat-0 .score-fly{top:-27px}
+.duel-game .live-scores{gap:9px}
+.duel-game .live-scores>span{min-width:72px;padding:4px 6px;border-radius:6px;background:#081e309e;font-size:12px}
+.duel-game .live-scores>span:first-child{background:#58472d99;color:#ffda93;border:1px solid #ebc97f55}
+.duel-game .live-scores b{margin-top:0}
+.duel-game .live-scores small{font-size:11px}
+.shrine footer .rank-entry{color:#ffe0a2;border:1px solid #d5ad6c77;background:#4335218c;border-radius:8px}
+.publish-rank{display:flex;align-items:center;gap:8px;background:#173449;border-radius:9px;padding:12px;color:#ffe3ad;margin:0 0 10px}
+.publish-rank>div{flex:1}.publish-rank small{display:block;color:#c8d9e1;margin-top:4px}
+.publish-rank button{font-size:14px;min-height:40px;padding:8px 12px}
+.publish-rank .rank-entry{border:1px solid #f6d59777;color:#ffe1a0;border-radius:8px;background:#254357}
+.modal[aria-label="三界排行榜"]{width:720px;max-width:92%;background:linear-gradient(135deg,#17394b,#0d2034);color:#ffedc6}
+.modal[aria-label="三界排行榜"] .iconbtn{color:#ffe6bc}
+.rank-tabs,.rank-tabs>div,.ladder header,.ladder-row{display:flex;align-items:center;justify-content:space-between}
+.rank-tabs>div{gap:4px}
+.rank-tabs button{color:#cedee8;background:#071c3099;padding:11px 13px;border-radius:6px;font-size:14px}
+.rank-tabs .on{background:#f1cf8c;color:#412f1b;font-weight:bold}
+.rank-note,.ladder small{display:block;margin:10px 0;color:#bfced7;font-size:13px}
+.ladder{min-height:218px}.ladder header{background:#245364;border:1px solid #64b3b78c;padding:11px 15px;border-radius:7px}
+.ladder p{color:#d9e5ec;text-align:center;padding:32px}
+.rank-scroll{height:208px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.ladder-row{padding:10px;border-bottom:1px solid #f2d9a41f;color:#ddebf2}
+.ladder-row b{width:56px;text-align:center;font:700 17px Georgia}
+.ladder-row:nth-child(-n+3){color:#ffd891;background:#b8843414}
+.ladder-row span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ladder-row strong{min-width:88px;text-align:right;font-size:16px}
+.duel-game .live-scores small{white-space:nowrap;min-width:72px}
+.duel-game .live-scores{gap:6px}
+.modal[aria-label="本局小记"]{width:850px;max-width:94%;background:linear-gradient(130deg,#183848fa,#0b1e32fa);color:#ffe4a7}
+.modal[aria-label="本局小记"] .iconbtn{color:#fce1aa}
+.results-grid{display:grid;grid-template-columns:300px 1fr;gap:26px;align-items:center}
+.podium-row{display:flex;align-items:center;gap:15px;border-bottom:1px solid #a5bdcb33;padding:9px 12px;font-size:16px;color:#c1d4dd}
+.podium-row i{font:700 20px Georgia;color:#e4c99d}
+.podium-row .avatar{width:42px;height:42px;margin:0;flex:none}
+.podium-row b{font:700 20px Georgia;margin-left:auto}
+.podium-row.self{background:#8b623754;color:#ffe8ac;border-radius:7px}
+.podium .ghost{color:#cce1f2;margin-top:14px;border:1px solid #91b3be77}
+.medals{display:flex;flex-direction:column;gap:12px}
+.medals .victory{display:flex;align-items:center;gap:15px;justify-content:center;color:#ffdc85}
+.medals .victory h2,.medals .result-number{color:#ffe2a0;margin:0;font-size:30px}
+.medals .victory small{color:#bcd3dd}
+.medals .publish-rank{flex-wrap:wrap;gap:8px;background:#0a2033;margin:0}
+.medals .publish-rank div{flex-basis:100%}
+.medals .publish-rank button{flex:1}
+.medals .social-controls,.medals .btnrow{margin:0}
+.medals .social-controls button{flex:1;min-width:42%;min-height:38px;font-size:13px;letter-spacing:0;padding:8px 5px}
+.medals .social-controls .follow-cta{flex:1;min-width:48%}
+.medals .btnrow button{min-height:45px}
+
+

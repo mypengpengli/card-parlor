@@ -1,0 +1,23 @@
+.hero{background-image:linear-gradient(90deg,#153e3540,#153e3500),url('./teahouse.webp');background-size:cover;background-position:center}
+.hero:before{display:none}
+.hero .vertical{color:#f3d49b;text-shadow:0 1px 7px #000}
+.hero-fan{right:15px;bottom:-42px;transform:scale(.84) rotate(4deg)}
+.hero h1{text-shadow:0 2px 18px #102b1e44}
+.hero p{color:#d5d9be;text-shadow:0 1px 5px #000}
+.hero-foot{color:#dfc792}
+.hero-foot{max-width:125px;line-height:1.7}
+.played-seat .played-cards,.my-played .played-cards{flex-wrap:wrap;row-gap:4px;max-width:100%}
+.no-motion *, .no-motion *:before, .no-motion *:after{animation:none!important;transition:none!important}
+.game .hand-heading button:disabled{opacity:.3}
+.game .hand-heading .role{margin-left:7px}
+.opponent strong .role{display:inline-block;white-space:nowrap}
+.opponent strong small{margin-top:0}
+.realm-game .zone.closed{pointer-events:none}
+.realm-game .zone.closed .playing-card{pointer-events:none}
+.intro-details span{text-align:center}
+.dd-game{background-image:linear-gradient(0deg,#153e35 35%,#193f34ed 70%,#173d31d9),url('./teahouse.webp');background-size:cover;background-position:center}
+.realm-game{background-image:linear-gradient(0deg,#222d40 35%,#34384fe8 75%,#33364be3),url('./teahouse.webp');background-size:cover;background-position:center}
+.round-results .reveal-player .played-cards{overflow:visible}
+.result-actions{position:sticky;bottom:0;background:#262e43f2;padding-top:12px;backdrop-filter:blur(8px);z-index:5}
+@media(max-height:750px){.lobby .topbar{height:58px}.lobby .hero{height:233px;padding-top:19px}.lobby .hero h1{font-size:36px;line-height:1.24;margin-top:9px}.lobby .hero p{margin-top:8px}.lobby .hero .eyebrow{font-size:8px;letter-spacing:2px}.lobby .hero-fan{transform:scale(.7) rotate(4deg);right:10px;bottom:-50px}.lobby .hero-foot{bottom:14px;font-size:9px;max-width:117px}.lobby .section-heading{margin-top:18px;margin-bottom:11px}.lobby .mode-card{min-height:99px;margin-bottom:9px;padding:12px 17px}.lobby .mode-copy h3{font-size:20px}.lobby .mode-illustration{height:63px}.lobby .lobby-note{margin-top:15px;font-size:9px}.lobby{padding-bottom:75px}}
+@media(max-width:359px){.hero-fan{right:0;transform:scale(.72) rotate(4deg);bottom:-42px}}

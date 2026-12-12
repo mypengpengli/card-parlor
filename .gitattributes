@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.webp binary
+card-parlor/voice-data.js linguist-generated=true
+card-parlor/voice-dd.js linguist-generated=true
+card-parlor/voice-realm-data.js linguist-generated=true

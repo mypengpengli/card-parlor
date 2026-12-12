@@ -1,0 +1,69 @@
+.shrine{height:100%;position:relative;overflow:hidden;background:linear-gradient(90deg,#051728e6,#0a2c4380 42%,transparent 85%),linear-gradient(0deg,#041427cf,transparent 44%),url('./celestial.webp') center/cover;color:#fee9bc}
+.shrine .topbar{position:absolute;width:100%;top:0}
+.shrine-body{height:100%;display:flex;align-items:center;justify-content:center;gap:6%;padding:0 5%}
+.shrine-copy{width:350px;text-align:center;position:relative;z-index:1}
+.inscription{font-size:15px;color:#e3c386;letter-spacing:3px}
+.shrine-copy h1{margin:10px 0 0;font:900 91px/1.18 STKaiti,KaiTi,serif;letter-spacing:10px;text-shadow:0 6px 16px #061321}
+.shrine-copy p{letter-spacing:5px;color:#cce7ec;font-size:17px;margin:12px 0 32px}
+.enter{font-size:22px;letter-spacing:5px;font-weight:bold;padding:14px 42px;color:#4b2914;border-radius:6px;background:linear-gradient(#ffebad,#e1a855);box-shadow:inset 0 0 0 2px #ffe9a5,0 0 0 3px #3b240a,0 0 0 4px #deb775,0 7px 28px #0b1222}
+.fresh{display:block;color:#fee2aa;font-size:15px;margin:14px auto 0;padding:8px 20px}
+.mandala{position:relative;width:434px;height:380px;background:radial-gradient(ellipse,#ffe3a060,transparent 63%)}
+.orbit{position:absolute;inset:40px 29px;border:1px solid #f8dcaeab;border-radius:100%;box-shadow:0 0 16px #bff6ff63,inset 0 0 26px #c6f6ff32;transform:rotate(-14deg)}
+.orbit.inner{inset:53px 43px;transform:rotate(14deg);border-color:#9ac8d6}
+.wuxia{position:absolute;width:150px;height:150px;text-align:center}
+.wuxia i{display:block;width:100%;height:100%;background:url('./fighters.webp') 0 0/400% 400%;image-rendering:pixelated;filter:drop-shadow(1px 5px 6px #031321)}
+.wuxia span{display:inline-block;transform:translateY(-18px);border:1px solid #e3c48288;border-radius:6px;background:#091e31df;font:14px/22px serif;color:#f8dfad;padding:0 9px}
+.wuxia-0{bottom:14px;left:138px;z-index:2;transform:scale(1.12)}
+.wuxia-0 i{background-position:66.666% 0}
+.wuxia-1{left:-8px;top:100px}.wuxia-1 i{background-position:33.333% 33.333%}
+.wuxia-2{top:-35px;left:144px}.wuxia-2 i{background-position:0 66.666%;transform:scaleX(-1)}
+.wuxia-3{right:-10px;top:95px}.wuxia-3 i{background-position:66.666% 100%;transform:scaleX(-1)}
+.moon-fan{position:absolute;left:50%;top:48%;animation:drift 4s ease-in-out infinite}
+.moon-fan .playing-card{position:absolute;top:-47px;left:-36px;width:72px;height:100px;transform-origin:50% 115%;box-shadow:0 4px 15px #06162980;border:2px solid #ecc07c}
+.moon-fan .playing-card:first-child{transform:rotate(-27deg)}.moon-fan .playing-card:last-child{transform:rotate(27deg)}
+@keyframes drift{50%{transform:translateY(-6px)}}
+.shrine footer{position:absolute;bottom:0;left:4%;right:4%;height:70px;display:flex;gap:16px;align-items:center;border-top:1px solid #ffe6af45}
+.shrine footer button,.fresh{background:transparent;color:#fff1d2;letter-spacing:2px;font-size:16px;padding:11px 16px}
+.social-controls .reward-cta{background:#8c3435;color:#ffebc6;border:1px solid #ffbd89;border-radius:8px;margin-left:auto;min-height:42px}
+.social-controls:empty{display:none}.social-controls .reward-cta{margin:0;padding:10px 15px;flex:1}
+.modal[aria-label="仙法图鉴"]{width:850px;max-width:94%;background:linear-gradient(115deg,#102c40fa,#091a2ef7);color:#f9dda6}
+.grimoire{display:grid;grid-template-columns:300px 1fr;align-items:center;gap:16px}
+.schools,.spell-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.grimoire button{color:#fae6c0;background:#0a2238;border:1px solid #456077;padding:12px 0;border-radius:7px;font-size:16px}
+.grimoire .chosen{color:#452c08;background:#f5d897;border-color:#ffeba8}
+.grimoire p{color:#aad0da;font-size:13px}
+.demo{text-align:center;font-size:20px;letter-spacing:3px;background:radial-gradient(#224a60,transparent 70%)}
+.demo-field{position:relative;height:300px}
+.demo-field .battle-stage{width:450px;height:370px}
+.in-combat .duel-center .spell-emblem{font-size:17px;color:#fff1c0}
+.in-combat .duel-center p{top:73px}
+.in-combat .duel-center h2{font-size:16px;color:#d6eeff;text-shadow:0 1px 3px #001221,0 0 6px #001221}
+.in-combat .duel-center .spell-emblem:after{content:'';display:block;margin-top:1px;height:2px;width:154px;background:linear-gradient(90deg,#e49f53,#fff7cf);transform-origin:left;animation:cast-fill var(--hit) ease-in both}
+@keyframes cast-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.no-motion .moon-fan,.scene-paused .moon-fan,.scene-paused .spell-emblem:after{animation:none}
+.shrine .wuxia span{position:relative;z-index:3}
+.modal[aria-label="仙法图鉴"] .iconbtn{color:#ffdfa1}
+.modal[aria-label="仙法图鉴"]{overflow:hidden}
+.realm-game .hand-row .playing-card{height:86px}
+.realm-game .hand-hint{font-size:11px;line-height:14px;color:#cedfe5}
+.shrine .moon-fan .playing-card{height:94px;width:65px}
+.shrine footer .dd-entry{margin-left:auto;padding:10px 15px;min-height:43px;background:linear-gradient(130deg,#174541ed,#133339ed);border:1px solid #90beaa99;color:#e2f1d6;border-radius:8px;font-size:16px;letter-spacing:1px;position:relative}
+.shrine footer .dd-entry.saved:after{content:'';position:absolute;right:-2px;top:-2px;width:8px;height:8px;border-radius:50%;background:#ffce73;box-shadow:0 0 6px #e9a740}
+
+.dd-game .hand-panel{padding-inline:calc(var(--edge-guard) + 96px)}
+.dd-game .hand-heading strong{max-width:86px;white-space:nowrap}.dd-game .hand-heading .role{display:table;margin:6px 0 0}
+.dd-game .hand-row .playing-card{width:72px;padding:7px 4px;margin-left:clamp(-47px,calc((100% - 72px) / max(1,var(--count) - 1) - 72px),-8px)}
+.dd-game .hand-row .playing-card:first-child{margin-left:0}
+.dd-game .hand-row .card-corner{font-size:24px;width:21px}
+.dd-game .hand-row .joker .card-corner{font-size:18px}
+#voice-caption.layout-dd{padding:5px 11px;max-width:173px;font-size:14px}
+#voice-caption.layout-dd.seat-0{top:77px;bottom:auto;left:50%}
+#voice-caption.layout-dd.seat-1,#voice-caption.layout-dd.seat-2{top:255px;bottom:auto}
+#voice-caption.layout-dd.seat-1{right:var(--edge-guard)}
+#voice-caption.layout-dd.seat-2{left:var(--edge-guard)}
+#voice-caption.layout-dd strong{display:inline;margin:0 7px 0 0}
+#voice-caption.layout-dd span{display:inline}
+
+
+
+

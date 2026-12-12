@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Original card spell overlays</title><script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><style>
+*{box-sizing:border-box}html,body{margin:0;width:640px;height:360px;overflow:hidden;background:transparent;font-family:sans-serif}#spells{position:relative;width:640px;height:360px;overflow:hidden}.clip,.art{position:absolute;inset:0;width:640px;height:360px}.art{opacity:0}.halo{position:absolute;left:190px;top:50px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,var(--tint),transparent 67%);opacity:0}.ink{position:absolute;inset:0;width:640px;height:360px;filter:drop-shadow(0 0 5px var(--tint))}.ink svg{width:100%;height:100%;overflow:visible}.spark{position:absolute;left:318px;top:178px;width:4px;height:4px;background:var(--tint);border-radius:50%;opacity:0}.impact{position:absolute;left:244px;top:104px;width:152px;height:152px;border:2px solid var(--tint);border-radius:50%;opacity:0}
+</style></head><body><div id="spells" data-composition-id="spells" data-width="640" data-height="360" data-start="0" data-duration="6" data-fps="24"></div><script>
+(function(){
+ const root=document.getElementById('spells'),tl=gsap.timeline({paused:true});
+ const ring=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'"/>';
+ const diamond=(x,y,r)=>'<path d="M'+x+' '+(y-r)+' '+(x+r)+' '+y+' '+x+' '+(y+r)+' '+(x-r)+' '+y+'Z"/>';
+ const sword='<path d="M320 72 330 106 326 218 345 230 342 238 324 233 324 260 316 260 316 233 298 238 295 230 314 218 310 106Z" fill="currentColor" fill-opacity=".22"/><path d="M320 91V219M307 230H333"/>';
+ const seal='<rect x="275" y="133" width="90" height="94" rx="5"/><rect x="284" y="142" width="72" height="76" rx="3"/><path d="M298 160H342M320 151V206M297 184H343M301 206L312 194M339 206L328 194"/>';
+ const shapes=[
+  {id:'pair',color:'#a4e9e2',body:ring(271,180,45)+ring(369,180,45)+diamond(271,180,28)+diamond(369,180,28)+'<path d="M298 180H342"/>'},
+  {id:'two-pairs',color:'#b9adff',body:ring(270,180,58)+ring(370,180,58)+diamond(270,180,36)+diamond(370,180,36)+'<path d="M235 130 305 230M335 230 405 130"/>'},
+  {id:'triple',color:'#ffc47c',body:'<g transform="translate(-75,-4) scale(1)">'+seal+'</g><g transform="translate(0,-48)">'+seal+'</g><g transform="translate(75,-4)">'+seal+'</g>'},
+  {id:'straight',color:'#a5ecff',body:Array.from({length:5},(_,i)=>'<g class="blade" transform="translate('+((i-2)*51)+','+(Math.abs(i-2)*11)+')">'+sword+'</g>').join('')},
+  {id:'flush',color:'#f4acdb',body:Array.from({length:8},(_,i)=>'<g class="petal" transform="rotate('+(i*45)+' 320 180)"><path d="M320 180Q250 115 320 72Q390 115 320 180Z" fill="currentColor" fill-opacity=".16"/></g>').join('')+ring(320,180,62)},
+  {id:'fullhouse',color:'#e6d29b',body:'<path d="M219 215H421M239 215V151H401V215M255 151V120H385V151M239 151L320 96 401 151M251 120L320 72 389 120M227 165L320 126 413 165M273 174V215M302 174V215M338 174V215M367 174V215M250 231H390M265 245H375"/>'+ring(320,170,113)},
+  {id:'four',color:'#ffb26d',body:'<path d="M232 246H408M249 263H391"/><g>'+seal+'</g>'+diamond(320,180,110)+'<path d="M320 62V110M320 245V281M202 180H242M398 180H438"/>'},
+  {id:'straight-flush',color:'#ffe2a0',body:'<path class="dragon" d="M195 221C168 147 246 78 327 101C392 119 368 166 305 165C243 165 233 211 294 233C360 259 437 212 423 145L447 133 433 121 447 103 416 109 398 91 395 123 377 135 409 143M418 114 436 93M395 110 380 89M426 151 447 163M248 116 231 99M215 171 190 159M289 233 287 258M350 234 361 256"/><path d="M422 124 428 124" stroke="#fffbe6" stroke-width="5"/>'+ring(320,180,126)+'<g transform="rotate(44 320 180)">'+sword+'</g>'}
+ ];
+ shapes.forEach((spec,i)=>{const at=i*.75,clip=document.createElement('div');clip.className='clip';clip.id=spec.id;clip.dataset.start=String(at);clip.dataset.duration='.75';clip.dataset.trackIndex=String(i);clip.style.setProperty('--tint',spec.color);clip.innerHTML='<div class="art" data-layout-ignore><div class="halo"></div><div class="ink"><svg viewBox="0 0 640 360" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" style="color:'+spec.color+'">'+spec.body+'</svg></div><div class="impact"></div><div class="dust"></div></div>';root.appendChild(clip);const art=clip.querySelector('.art'),ink=clip.querySelector('.ink'),halo=clip.querySelector('.halo'),impact=clip.querySelector('.impact');
+  // Short anticipation -> impact at .25 -> decay, adapted from registry beat-accent.
+  tl.fromTo(art,{opacity:0},{opacity:1,duration:.06,ease:'none',immediateRender:false},at);
+  tl.fromTo(ink,{scale:.45,rotation:spec.id==='flush'?-35:0,y:spec.id==='four'?-65:0,opacity:0},{scale:1,rotation:0,y:0,opacity:1,duration:.25,ease:'power3.in',immediateRender:false},at);
+  tl.to(ink,{scale:1.08,duration:.10,ease:'expo.out'},at+.25);tl.to(ink,{scale:1,duration:.18,ease:'power2.out'},at+.35);
+  tl.fromTo(halo,{scale:.25,opacity:0},{scale:1,opacity:.34,duration:.07,immediateRender:false},at+.25);tl.to(halo,{scale:1.25,opacity:0,duration:.35},at+.32);
+  tl.fromTo(impact,{scale:.1,opacity:.9},{scale:1.65,opacity:0,duration:.36,ease:'power2.out',immediateRender:false},at+.25);
+  clip.querySelectorAll('.ink path').forEach(p=>{const len=p.getTotalLength();p.style.strokeDasharray=String(len);tl.fromTo(p,{strokeDashoffset:len},{strokeDashoffset:0,duration:.25,ease:'power2.out',immediateRender:false},at+.02);});
+  for(let n=0;n<12;n++){const dot=document.createElement('div');dot.className='spark';clip.querySelector('.dust').appendChild(dot);const a=n/12*Math.PI*2,dist=72+(n*31)%63;tl.fromTo(dot,{x:0,y:0,opacity:0,scale:.4},{x:Math.cos(a)*dist,y:Math.sin(a)*dist*.65,opacity:.9,scale:1,duration:.16,ease:'power2.out',immediateRender:false},at+.25);tl.to(dot,{x:Math.cos(a)*dist*1.35,y:Math.sin(a)*dist*.8+14,opacity:0,scale:.1,duration:.27,ease:'power1.out'},at+.41);}
+  tl.to(art,{opacity:0,duration:.13,ease:'power2.in'},at+.60);
+ });window.__timelines=window.__timelines||{};window.__timelines.spells=tl;
+})();
+</script></body></html>

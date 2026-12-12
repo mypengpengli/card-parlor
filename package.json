@@ -1,0 +1,14 @@
+{
+  "name": "card-parlor",
+  "private": true,
+  "version": "2.4.0",
+  "description": "牌局小馆，离线横屏卡牌游戏",
+  "scripts": {
+    "start": "node diagnostics/card-parlor/server.mjs",
+    "test": "node diagnostics/card-parlor/rules.cjs && node diagnostics/card-parlor/check-save.cjs",
+    "build:win": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File diagnostics/card-parlor/build.ps1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {size,shot,ev,click,patch,state,until,wait,close,errors,reload,send} from './browser.mjs';
+const prefs={sound:false,motion:false,speed:2,difficulty:1};
+try{
+  await send('Page.navigate',{url:process.env.PARLOR_TEST_URL||'http://127.0.0.1:8793/'});await wait(360);
+  await size(960,540);await patch({prefs,history:[],active:null});
+  await click('intro-realm');await click('start');await click('auto-arrange');await wait(250);
+  const realm=(await state()).active;await click('leave');await click('pause-home');
+  await click('intro-dd');await click('start');
+  await until(async()=>{const s=(await state()).dd;return s.phase!=='bid'||s.turn===0;});
+  let s=(await state()).dd;if(s.phase==='bid')await click('bid-yes');
+  await until(async()=>{const s=(await state()).dd;return s.phase==='double'||s.phase==='bid'&&s.turn===0;});
+  s=(await state()).dd;if(s.phase==='bid')await click('bid-yes');
+  await until(async()=>(await state()).dd.phase==='double');
+  await click('double-no');await until(async()=>(await state()).dd.turn===0);
+  await shot('diagnostics/card-parlor/dd.png');
+  await click('hint');
+  if(await ev(`document.querySelectorAll('.hand .selected').length>0`))await click('play');else assert(await ev(`document.getElementById('toast').textContent.includes('已自动不出')`));await wait(700);
+  await click('settings');const paused=JSON.stringify((await state()).dd);await wait(700);assert.equal(JSON.stringify((await state()).dd),paused,'settings must pause AI');await click('close');
+  await click('leave');await click('pause-home');assert(await ev(`!!document.querySelector('[data-action="resume"]')`));
+  const preserved=(await state()).dd;await reload();await click('intro-dd');await click('resume-dd');assert.equal((await state()).dd.seed,preserved.seed);
+  await click('auto');await until(async()=>!!await ev(`document.querySelector('.victory')`),90000);
+  await shot('diagnostics/card-parlor/dd-result.png');
+  assert.equal((await state()).ddHistory.length,1);await click('final-review');await click('back-result');assert.equal((await state()).ddHistory.length,1,'review cannot double-record result');
+  assert.deepEqual((await state()).history,[]);
+  assert.deepEqual((await state()).active,realm);
+  assert(!await ev("document.querySelector('.publish-rank')"));
+  await click('finish-home');await click('resume');assert.deepEqual((await state()).active,realm);assert.equal((await state()).dd,null);
+  assert.deepEqual(errors,[]);console.log('PASS DD bidding, play, hint, timer, pause, resume, autopilot, finish, review, history isolation, realm preserved');
+}finally{console.log(errors);close()}

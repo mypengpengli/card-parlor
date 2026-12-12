@@ -1,0 +1,1 @@
+{"duration":4.5,"assertions":[{"kind":"appearsBy","selector":"#g3","bySec":2.65},{"kind":"staysInFrame","selector":"#g3"},{"kind":"keepsMoving","withinSelector":"#stage","maxStaticSec":1.6}]}
