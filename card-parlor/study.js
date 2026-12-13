@@ -6,7 +6,7 @@
     return game.results.map((r,i)=>{
       const prev=game.results[i-1];
       const locked=r.lockedCards||(prev&&!prev.resets?.[0]?prev.boards[0][0].concat(prev.boards[0][1]):[]);
-      return {round:r.round,boards:r.boards,score:r.delta[0],locked,
+      return {round:r.round,guard:r.guard,boards:r.boards,score:r.delta[0],locked,
         reserve:r.reserve||(i===game.results.length-1&&game.round===r.round?game.hands[0]:[])};
     });
   }
@@ -18,7 +18,7 @@
     const all=[].concat(...original);
     if(new Set(all).size!==all.length||all.some(c=>!Number.isInteger(c)||c<0||c>=52))throw Error('这轮的牌阵记录不完整');
     function settle(rows){
-      const copy={round,phase:'arrange',boards:[rows.slice(0,count),...boards.slice(1)],results:[],scores:[0,0,0,0]};
+      const copy={round,guard:snap.guard,phase:'arrange',boards:[rows.slice(0,count),...boards.slice(1)],results:[],scores:[0,0,0,0]};
       E.reveal(copy);
       const r=copy.results[0];
       const net=r.zoneDeltas.map(v=>v[0]);

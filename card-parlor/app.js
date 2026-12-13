@@ -1,6 +1,8 @@
 (async function () {
   'use strict';
   const E=window.Parlor,app=document.getElementById('app'),overlay=document.getElementById('overlay');
+  const Jade=window.ParlorJade;
+  Jade.watch(app,overlay);
   const people=['你','阿岚','老陆','青禾'],difficultyNames=['轻松','标准','高手'];
   const store=window.ParlorSave,saved=await store.load();
   store.onStatus(message=>{
@@ -92,6 +94,8 @@
   function signed(n){return (n>0?'+':'')+n.toLocaleString('zh-CN');}
   function button(action,text,cls='secondary',disabled=false,extra=''){return '<button type="button" class="'+cls+'" data-action="'+action+'" '+(disabled?'disabled ':'')+extra+'>'+text+'</button>';}
   function updatePreview(){
+    if(active.mode!=='realm')return;
+    Jade.handStatus(app,active.hands[0].length,selected.size);
     if(active.phase!=='arrange')return;
     const picked=[...selected];
     let fits=false;
@@ -112,23 +116,22 @@
       el.classList.toggle('suggesting',suggestion);
       el.classList.toggle('active-drop',fitsHere);
       if(!space)return;
+      el.setAttribute('aria-label',E.realmNames[z]+(fitsHere?'，点此放入已选的 '+picked.length+' 张牌':'，还差 '+space+' 张，点此查看建议'));
       el.querySelectorAll('.slot').forEach((slot,i)=>{
         const id=fitsHere?picked[i]:undefined;
-        slot.classList.toggle('preview-card',id!==undefined);
-        slot.classList.toggle('red-preview',id!==undefined&&id%2===1);
-        slot.textContent=id===undefined?'+':E.face(id)+E.suits[id%4];
+        Jade.preview(slot,id);
       });
       const result=fitsHere?E.realmEval(row.concat(picked),z):null;
       const detail=el.querySelector('.zone-power');
-      if(detail)detail.textContent=result?spellLabel(result,z):fitsHere?'还差 '+(space-picked.length)+' 张':'';
+      if(detail)detail.textContent=result?(suggestion?'再点'+E.realmNames[z]+'放入':spellLabel(result,z)):fitsHere?'还差 '+(space-picked.length)+' 张':'';
       if(suggestion&&result){
         heading.textContent=ParlorFX.spellInfo(result.label,z)?.name||'灵光一击';
-        description.textContent=E.realmNames[z]+' · '+result.label+' · '+result.power+' 灵力';
+        description.textContent=E.realmNames[z]+'　'+result.label+'　'+result.power+' 灵力';
       }
     });
     app.querySelector('.hand-hint').textContent=realmSuggestedZone!==null?E.realmNames[realmSuggestedZone]+'建议已选 · 再点该界放入':!picked.length?(E.realmReady(active,0)?'点阵中未锁定的牌可取回':'点 ＋ 看推荐　·　也可滑选手牌'):fits?'选择亮起的区域放入':'空位不足 · 少选几张或取回已放的牌';
   }
-  function spellLabel(e,z){return e.label+' · '+(ParlorFX.spellInfo(e.label,z)?.name||'灵光一击')+' · '+e.power;}
+  function spellLabel(e,z){return e.label+' · '+(ParlorFX.spellInfo(e.label,z)?.name||'灵光一击')+' '+e.power;}
   function editBoard(change){
     const s=active;
     if(s.phase!=='arrange')throw Error('当前无法调整牌阵');
@@ -166,8 +169,31 @@
     return '<div class="social-controls">'+parts+'</div>';
   }
   function haptic(type){if(prefs.haptics)window.ParlorPlatform.haptic(type);}
-  function resultText(){const placing=1+active.scores.filter(v=>v>active.scores[0]).length;return '我在斗仙牌四轮拿到 '+signed(active.scores[0])+' 分，第 '+placing+' 名！你能超过我吗？';}
-  function resultImage(){const c=document.createElement('canvas');c.width=900;c.height=600;const g=c.getContext('2d'),grad=g.createLinearGradient(0,0,900,600);grad.addColorStop(0,'#203e50');grad.addColorStop(1,'#09192d');g.fillStyle=grad;g.fillRect(0,0,900,600);g.strokeStyle='#c8a76d';g.lineWidth=2;g.strokeRect(24,24,852,552);g.textAlign='center';g.fillStyle='#e4c68d';g.font='24px sans-serif';g.fillText('牌局小馆 · '+'斗仙牌',450,91);g.fillStyle='#fff0cc';g.font='bold 78px Georgia';g.fillText(signed(active.scores[0]),450,210);g.font='22px sans-serif';g.fillText('四轮收阵 · 本局积分',450,253);active.scores.forEach((v,p)=>{g.fillStyle=p===0?'#ffe4a1':'#bcd2dc';g.font='22px sans-serif';g.fillText(people[p]+'    '+signed(v),450,314+p*45);});g.fillStyle='#a9beca';g.font='18px sans-serif';g.fillText('一手好牌，纵横三界。来试试你的布阵。',450,552);return c.toDataURL('image/png');}
+  const shareArt=new Image();shareArt.src='./roster.webp';
+  function resultName(g){
+    return g.party?'仙法斗仙 · '+H.characters[g.party[0]].name:g.day?new Date(g.day*86400000).toISOString().slice(5,10)+' 同局挑战':'经典斗仙';
+  }
+  function resultText(){const placing=1+active.scores.filter(v=>v>active.scores[0]).length;return '我在斗仙牌「'+resultName(active)+'」拿到 '+signed(active.scores[0])+' 分，第 '+placing+' 名！'+(active.day?'同一手牌，你能超过我吗？':'来比比你的布阵！');}
+  function resultImage(){
+    const g=active,c=document.createElement('canvas');c.width=960;c.height=640;
+    const pen=c.getContext('2d'),grad=pen.createLinearGradient(0,0,960,600),id=g.party?.[0]??(g.day?3:0);
+    grad.addColorStop(0,'#193d49');grad.addColorStop(1,'#071427');pen.fillStyle=grad;pen.fillRect(0,0,960,640);
+    if(shareArt.naturalWidth){
+      const w=shareArt.naturalWidth/3;pen.drawImage(shareArt,id%3*w,Math.floor(id/3)*w,w,w,470,0,500,500);
+      const veil=pen.createLinearGradient(470,0,930,0);veil.addColorStop(0,'#102939');veil.addColorStop(.42,'#10293900');pen.fillStyle=veil;pen.fillRect(470,0,500,500);
+    }
+    const fade=pen.createLinearGradient(0,290,0,510);fade.addColorStop(0,'#0a1c2d00');fade.addColorStop(1,'#0a1c2d');pen.fillStyle=fade;pen.fillRect(0,290,960,360);
+    pen.strokeStyle='#c8a76d';pen.lineWidth=2;pen.strokeRect(21,21,918,598);
+    const line=(text,x,y,font,color)=>{pen.fillStyle=color;pen.font=font;pen.fillText(text,x,y);};
+    line('牌 局 小 馆    /    斗 仙 牌',62,84,'25px sans-serif','#a2d9d4');
+    line(resultName(g),60,159,'bold 42px serif','#ffe5b1');
+    line(signed(g.scores[0]),57,289,'bold 114px Georgia','#ffda87');
+    line('四轮总分    ·    第 '+(1+g.scores.filter(x=>x>g.scores[0]).length)+' 名',62,346,'28px sans-serif','#f9edd5');
+    g.results.forEach((r,i)=>{const x=62+218*i;line('第 '+(i+1)+' 轮',x,445,'23px sans-serif','#abcacb');line(signed(r.delta[0]),x,502,'bold 42px Georgia',r.delta[0]>=0?'#ffdf95':'#c8d9e5');});
+    pen.fillStyle='#d9bc785f';pen.fillRect(60,532,840,1);
+    line(g.day?'同一手牌，换你来布阵。':'四人斗法，谁能一举夺魁？',62,586,'28px serif','#ffe3af');
+    return c.toDataURL('image/png');
+  }
   async function socialAction(a,el){const P=window.ParlorPlatform;el.disabled=true;persist();try{if(a==='share-result'){await P.perform('share',{type:'image',image_resource:resultImage()});return;}if(a==='comment-result'){await P.perform('interactionOpenApi',{payload:{action:'post_comment',content:resultText()},saveToAlbum:false});return;}}catch(e){if(e.errCode!==20002)toast(e.errCode===15404||e.errCode===15503?'今天操作次数较多，明天再试':e.errMsg||'当前环境暂不支持，请稍后再试');}finally{el.disabled=false;}}
   function card(id,options={}){
     const back=id===null,red=!back&&(id===53||id<52&&(id%4===1||id%4===3)),joker=id>=52;
@@ -181,20 +207,42 @@
   function toast(text){const el=document.getElementById('toast');el.textContent=text;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300);}
   function hideToast(){clearTimeout(toastTimer);document.getElementById('toast').classList.remove('show');}
   function rememberCards(ids,source){if(!prefs.motion)return;flights=ids.map(id=>{const el=document.querySelector(source+' [data-visual-card="'+id+'"]')||document.querySelector(source);if(!el)return null;const r=el.getBoundingClientRect();return {id,x:r.left,y:r.top,width:r.width};}).filter(Boolean);}
-  function animateCards(){if(!prefs.motion){flights=[];return;}flights.forEach((f,i)=>{const el=document.querySelector('.table-center [data-visual-card="'+f.id+'"], .realm-board [data-visual-card="'+f.id+'"]');if(!el||!el.animate)return;
-    if(active.mode==='realm')el.closest('.zone')?.classList.add('landing');const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stage.scale,dy=(f.y-r.top)/stage.scale;if(active.mode==='realm'){
+  function animateCards(){
+    if(active.mode!=='realm'){animateTableCards();return;}
+    const pending=flights;flights=[];
+    if(!prefs.motion)return;
+    pending.forEach((f,i)=>{
+      const el=document.querySelector('.realm-board [data-visual-card="'+f.id+'"]');
+      if(!el?.animate)return;
+      el.closest('.zone')?.classList.add('landing');
+      const r=el.getBoundingClientRect(),stage=window.ParlorStage;
+      const dx=(f.x-r.left)/stage.scale,dy=(f.y-r.top)/stage.scale;
       const x=stage.rotated?dy:dx,y=stage.rotated?-dx:dy;
       const tilt=Math.sign(x)*8;
-      el.animate([
+      // Keep the real button at its landing position even during a fast undo.
+      const ghost=el.cloneNode(true);
+      ghost.removeAttribute('data-action');
+      ghost.removeAttribute('data-visual-card');
+      ghost.tabIndex=-1;
+      ghost.setAttribute('aria-hidden','true');
+      ghost.inert=true;
+      Object.assign(ghost.style,{position:'absolute',pointerEvents:'none',margin:'0',
+        left:el.offsetLeft+'px',top:el.offsetTop+'px',width:el.offsetWidth+'px',height:el.offsetHeight+'px',zIndex:'5'});
+      el.offsetParent.appendChild(ghost);
+      el.style.opacity='0';
+      const flight=ghost.animate([
         {transform:'translate('+x+'px,'+y+'px) rotate('+tilt+'deg) scale(1.4)',opacity:.6},
         {transform:'translate('+x*.36+'px,'+(y*.32-24)+'px) rotate('+(tilt*.64)+'deg) scale(1.19)',opacity:1,offset:.5},
         {transform:'translateY(2px) scale(.97)',offset:.9},
         {transform:'none'}],{duration:ParlorFeel.config.drop,delay:Math.min(i,5)*8,fill:'backwards',easing:'cubic-bezier(.28,.7,.43,1)'});
-      return;
-    }
+      flight.onfinish=flight.oncancel=()=>{ghost.remove();el.style.opacity='';};
+    });
+  }
+  function animateTableCards(){if(!prefs.motion){flights=[];return;}flights.forEach((f,i)=>{const el=document.querySelector('.table-center [data-visual-card="'+f.id+'"], .realm-board [data-visual-card="'+f.id+'"]');if(!el||!el.animate)return;
+const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stage.scale,dy=(f.y-r.top)/stage.scale;
     el.animate([{transform:'translate('+(stage.rotated?dy:dx)+'px,'+(stage.rotated?-dx:dy)+'px) scale('+Math.min(1.5,f.width/r.width)+')',opacity:.4},{transform:'translate(0,0) scale(1)',opacity:1}],{duration:360,delay:i*18,easing:'cubic-bezier(.18,.75,.24,1)'});});flights=[];}
   function sound(type='tap'){window.ParlorSound.set(prefs.sound);window.ParlorSound.play(type,prefs.motion?(type==='clash'?.37:type==='ascend'?.63:type==='seal'||type==='place'?.26:0):0);}
-  function voiceKey(p,cue){if(p===3&&window.ParlorVoice?.has('q_'+cue))return 'q_'+cue;const prefix=p===1||p===3?'f':'m',id=prefix+'_'+cue;return window.ParlorVoice?.has(id)?id:null;}
+  function voiceKey(p,cue){if(view==="game"&&active?.party)p=[1,2,3,3,1,2][active.party[p]];if(p===3&&window.ParlorVoice?.has('q_'+cue))return 'q_'+cue;const prefix=p===1||p===3?'f':'m',id=prefix+'_'+cue;return window.ParlorVoice?.has(id)?id:null;}
   function voice(p,cue,delay=0){const id=voiceKey(p,cue);window.ParlorVoice?.set(prefs.voice);if(id)window.ParlorVoice?.say(id,p,people[p],delay,{kind:cue==='win'||cue==='sweep'?'result':cue==='ascend'||cue==='realm'?'callout':'card'});}
   function spellVoice(p,info){if(!prefs.voice||!info)return;window.ParlorVoice?.set(true);const id=voiceKey(p,'spell_'+info.key);if(id)window.ParlorVoice.say(id,p,people[p],0,{kind:'callout',cooldown:2200});}
   function duelMS(a){return ParlorBattle.duration(a)*(prefs.speed===1?1:.55);}
@@ -210,18 +258,6 @@
       if(previewMS&&prefs.voice){ParlorVoice.set(true);ParlorVoice.say(voiceKey(0,'spell_'+a.info.key),0,people[0],0,{kind:'preview'});}
       else if(a.net[0]!==null)spellVoice(a.winner,a.info);
     }else ParlorSound.play('pulse',delay,n.z);
-  }
-  let demoIndex=8,demoZone=2;
-  function codex(i,z){
-    if(!E.realmTypes[z].includes(E.realmTypes[2][i]))i=8;demoIndex=i;demoZone=z;
-    const labels=E.realmTypes[2],label=labels[i],info=ParlorFX.spellInfo(label,z);
-    const count=info?.level>=3?3:info?.level===2?2:1;
-    const action={winner:0,info,targets:[1,2,3].slice(0,count),net:[1,-1,null,null]};
-    const ms=ParlorBattle.duration(action)*1.25;
-    modal('仙法图鉴','<div class="grimoire"><div><div class="schools">'+E.realmNames.map((name,k)=>button('try-zone',name,k===z?'chosen':'',false,'data-value="'+k+'"')).join('')+'</div><div class="spell-list">'+labels.map((l,k)=>button('try-spell',l,i===k?'chosen':'',!E.realmTypes[z].includes(l),'data-value="'+k+'"')).join('')+'</div><p>点牌型重放 · 灰色牌型本界不可用</p></div><div class="demo"><strong>'+label+'　·　'+(info?.name||'灵光一击')+'</strong><div class="demo-field"></div></div></div>','codex');
-    const field=overlay.querySelector('.demo-field');field.dataset.world=z;
-    ParlorBattle.mount(field,action,z,people.map((_,p)=>E.realmNames.map(()=>({label:p?'散牌':label}))),ms,prefs.motion&&prefs.spells,false);
-    realmDuelCue({beat:2,z,action},ms);
   }
   function suggestRealmZone(z){
     const ids=E.realmHint(active,0,z);selected=new Set(ids);realmSuggestedZone=ids.length?z:null;updateSelection();
@@ -243,17 +279,19 @@
     return (q.action?ParlorBattle.duration(q.action):ParlorFeel.duration(q))*(prefs.motion?(prefs.speed===1?1:.55):.25);
   }
   function stopTimers(){beatClock=null;clearInterval(clockTimer);clockTimer=null;clearTimeout(timer);clearTimeout(impactTimer);timer=null;}
-  function topbar(){return '<header class="topbar"><button class="brand" data-action="lobby"><span class="seal">牌<br>馆</span><span><strong>牌局小馆</strong><small>THE LITTLE CARD CLUB</small></span></button>'+button('settings','☷','iconbtn',false,'aria-label="设置"')+'</header>';}
-  function nav(){return '<nav class="nav" aria-label="主导航">'+[['lobby','♧','小馆'],['records','▥','战绩'],['rules','▤','玩法']].map(([a,i,t])=>button(a,'<b>'+i+'</b>'+t,view===a?'active':'')).join('')+'</nav>';}
+  function topbar(){return '<header class="topbar"><button class="brand" data-action="lobby"><span class="seal">牌<br>馆</span><span><strong>牌局小馆</strong></span></button>'+button('settings',Jade.icon('settings'),'iconbtn',false,'aria-label="设置"')+'</header>';}
+  function nav(){return '<nav class="nav" aria-label="主导航">'+[['lobby','home','小馆'],['records','scroll','战绩'],['rules','book','玩法']].map(([a,i,t])=>button(a,Jade.icon(i)+t,view===a?'active':'')).join('')+'</nav>';}
   const rank=window.ParlorRank;
   let board=1,period='week',rankView=0;
   function rankEntry(){
-    return rank.enabled()?button('ranks','排行榜','rank-entry',false,'data-rank-entry'):'';
+    return rank.enabled()?button('ranks',Jade.icon('peak')+'排行榜','rank-entry',false,'data-rank-entry'):'';
   }
   function publishPanel(){
     if(!rank.enabled()||active?.mode!=='realm'||active.phase!=='over')return '';
-    const scores=rank.scores(history),sent=scores.every((_,i)=>active.sent?.[i]);
-    return '<div class="publish-rank" data-rank-entry><div><strong>单局 '+signed(scores[0])+(scores.length===2?'　近五局均分 '+signed(scores[1]):'　再打 '+(5-history.length)+' 局可上均分榜')+'</strong><small>提交后，昵称与成绩可在公开榜单展示</small></div>'+
+    const lane=H.mode(active),entries=H.group(history,lane);
+    if(lane==='daily'&&active.day!==H.today())return '<p>本局已跨日，成绩保存在本机。</p>';
+    const scores=rank.scores(entries,lane),sent=scores.every((_,i)=>active.sent?.[i]);
+    return '<div class="publish-rank" data-rank-entry><div><strong>单局 '+signed(scores[0])+(lane==='daily'?'　今日同局':scores.length===2?'　近五局均分 '+signed(scores[1]):'　再打 '+(5-entries.length)+' 局可上均分榜')+'</strong><small>提交后，昵称与成绩可在公开榜单展示</small></div>'+
       button('publish-score',sent?'已提交':active.sending?'提交中…':active.sent?.[0]?'补交均分':'提交成绩','primary',sent||active.sending)+rankEntry()+'</div>';
   }
   function syncPublish(){
@@ -263,6 +301,7 @@
   async function publishScore(){
     if(!rank.enabled()||modalKind!=='finish'||active?.mode!=='realm'||active.phase!=='over'||active.sending)return;
     const game=active;
+    if(game.day&&game.day!==H.today()){syncPublish();return;}
     try{const task=rank.submit(game,history);syncPublish();await task;if(active===game&&modalKind==='finish')toast('成绩已提交，榜单保留本期最高分');}
     catch(e){if(active===game)toast(!rank.enabled()?'排行榜暂未开放':game.sent?.[0]?'单局已提交，均分可稍后补交':'提交未完成，请稍后再试');}
     finally{if(active===game)syncPublish();}
@@ -281,8 +320,9 @@
     const token=++rankView;
     const fromResult=modalKind==='finish'||modalKind==='rank-result';
     const tabs=(items,a,selected)=>items.map(([k,v])=>button(a,v,k===selected?'on':'',false,'data-value="'+k+'" aria-pressed="'+(k===selected)+'"')).join('');
-    const info=board===1?'每局打满四轮，取本期提交的最高积分。':'每局结束取本机最近五局的均分，按本期提交的最高均分排名。';
-    modal('三界排行榜','<div class="rank-tabs"><div>'+tabs([[1,'单局最高分'],[2,'五局最高均分']],'rank-board',board)+'</div><div>'+tabs([['day','今日'],['week','本周'],['month','本月'],['all','总榜']],'rank-period',period)+'</div></div><div class="rank-note">'+info+' 同分先提交者在前。</div><section class="ladder" aria-live="polite">正在读取榜单…</section>',fromResult?'rank-result':'rank');
+    if(board===5)period='day';
+    const info=board===5?'每日同一手牌，取今日提交的最高分。':(board>2?'仙法':'经典')+(board%2?'模式取本期最高分。':'模式取最近五局均分，按本期最高均分排名。');
+    modal('三界排行榜','<div class="rank-tabs"><div>'+tabs([[1,'经典单局'],[2,'经典均分'],[3,'仙法单局'],[4,'仙法均分'],[5,'今日同局']],'rank-board',board)+'</div><div>'+(board===5?'':tabs([['day','今日'],['week','本周'],['month','本月'],['all','总榜']],'rank-period',period))+'</div></div><div class="rank-note">'+info+' 同分先提交者在前。</div><section class="ladder" aria-live="polite">正在读取榜单…</section>',fromResult?'rank-result':'rank');
     const box=overlay.querySelector('.ladder');
     try{
       const {rows,mine}=await rank.read(board,period);
@@ -296,29 +336,31 @@
       box.innerHTML='<p>'+(e?.errCode===2002?'榜单正在更新':e?.errCode===2009?'查询较多，请稍后重试':'暂时无法读取榜单')+'</p>'+button('ranks','重新读取','secondary');
     }
   }
+  const H=window.ParlorHeroes;
+  const roster=window.ParlorRoster.create({prefs,app,button,card,modal,closeModal,toast,persist,sound,haptic,render,afterAction,signed,difficultyNames,get:()=>active,history:()=>history,difficulty:()=>sessionDifficulty,kind:()=>modalKind,social:true,launch:opts=>start(opts)});
   function renderLobby(){
     app.innerHTML='<section class="shrine">'+topbar()+
-      '<div class="shrine-body"><div class="shrine-copy"><div class="inscription">凡 界　 ◇　 灵 界　 ◇　 仙 界</div><h1>斗仙牌</h1><p>四人布阵　·　以牌御法</p>'+
-      (active?button('resume','继续第 '+active.round+' 轮　→','enter'):button('intro-realm','踏入三界　→','enter'))+
-      (active?button('intro-realm','另开一局','fresh'): '')+
-      '</div><div class="mandala" aria-hidden="true"><div class="orbit"></div><div class="orbit inner"></div><div class="moon-fan">'+[39,43,47].map(id=>card(id)).join('')+'</div>'+
-      people.map((p,i)=>'<div class="wuxia wuxia-'+i+'"><i></i><span>'+p+'</span></div>').join('')+'</div></div>'+
-      '<footer>'+button('fx-preview','仙法图鉴','')+button('rules','玩法','')+button('records','战绩','')+rankEntry()+button('intro-dd','♠ 斗地主','dd-entry'+(ddSlot?' saved':''),false,'aria-label="斗地主"')+'</footer>'+
+      '<div class="shrine-body"><div class="shrine-copy"><div class="inscription">'+Jade.sigils(crest)+'</div><h1>斗仙牌</h1><p>'+Jade.cloud()+'四人布阵　以牌御法'+Jade.cloud()+'</p>'+
+      roster.lobby(active)+
+      '</div><div class="mandala">'+Jade.fan(card)+
+      people.map((p,i)=>button(i?'hero-pick':'hero-fan','<i></i><span>'+p+'</span>','wuxia wuxia-'+i,false,'data-value="'+(i-1)+'" aria-label="'+(i?'查看'+p:'选择角色')+'"')).join('')+'</div></div>'+
+      '<footer>'+button('hero-hall',Jade.icon('star')+'角色','')+button('rules',Jade.icon('book')+'玩法','')+button('records',Jade.icon('scroll')+'战绩','')+rankEntry()+button('intro-dd','♠ 斗地主','dd-entry'+(ddSlot?' saved':''),false,'aria-label="斗地主"')+'</footer>'+
       '<div class="save-note" role="status">'+esc(store.notice())+'</div></section>';
   }
   function renderRecords(dd=false){const entries=dd?ddHistory:history;const win=entries.filter(x=>x.win).length;
-    app.innerHTML='<section class="lobby">'+topbar()+'<div class="page"><div class="eyebrow muted">YOUR LITTLE ACHIEVEMENTS</div><h1>牌桌上的小记</h1><div class="tabrow">'+button('realm-records','斗仙牌',dd?'':'active')+button('dd-records','斗地主',dd?'active':'')+'</div><div class="stats"><div class="stat"><strong>'+entries.length+'</strong><small>最近对局</small></div><div class="stat"><strong>'+(entries.length?Math.round(win/entries.length*100):0)+'<small>%</small></strong><small>胜局占比</small></div><div class="stat"><strong>'+signed(entries.reduce((a,b)=>a+b.score,0))+'</strong><small>累计积分</small></div></div><p>'+(dd?'显示最近 60 局。':'保留最近 60 局成绩，新版最近 8 局可换牌复盘。')+'</p>'+(!entries.length?'<div class="empty">♧<br>茶已经泡好，<br>来打一局，留下第一笔。</div>':entries.map((x,i)=>'<div class="record"><div>'+(dd?'斗地主':'斗仙牌')+' · '+esc(x.label)+'<p>'+new Date(x.time).toLocaleDateString('zh-CN')+' · '+difficultyNames[x.difficulty]+'牌友</p></div><strong class="'+(x.score>=0?'score-pos':'score-neg')+'">'+signed(x.score)+'</strong>'+(!dd&&x.rounds?.length?button('study-history','换牌复盘','record-study',false,'data-index="'+i+'"'):'')+'</div>').join(''))+'</div>'+nav()+'</section>';
+    app.innerHTML='<section class="lobby">'+topbar()+'<div class="page"><h1>牌桌上的小记</h1><div class="tabrow">'+button('realm-records','斗仙牌',dd?'':'active')+button('dd-records','斗地主',dd?'active':'')+'</div><div class="stats"><div class="stat"><strong>'+entries.length+'</strong><small>最近对局</small></div><div class="stat"><strong>'+(entries.length?Math.round(win/entries.length*100):0)+'<small>%</small></strong><small>胜局占比</small></div><div class="stat"><strong>'+signed(entries.reduce((a,b)=>a+b.score,0))+'</strong><small>累计积分</small></div></div><p>'+(dd?'显示最近 60 局。':'保留最近 60 局成绩，新版最近 8 局可换牌复盘。')+'</p>'+(!entries.length?'<div class="empty">♧<br>茶已经泡好，<br>来打一局，留下第一笔。</div>':entries.map((x,i)=>'<div class="record"><div>'+(dd?'斗地主':'斗仙牌')+' · '+esc(x.label)+'<p>'+new Date(x.time).toLocaleDateString('zh-CN')+' · '+difficultyNames[x.difficulty]+'牌友</p></div><strong class="'+(x.score>=0?'score-pos':'score-neg')+'">'+signed(x.score)+'</strong>'+(!dd&&x.rounds?.length?button('study-history','换牌复盘','record-study',false,'data-index="'+i+'"'):'')+'</div>').join(''))+'</div>'+nav()+'</section>';
   }
-  function realmRules(){return '<div class="rule-block"><h3>四轮布阵，牌会向上飞升</h3><ol><li>52 张牌，去掉大小王；你与三位 AI 各持 8 张牌。凡界 2 张、灵界 3 张、仙界 5 张。</li><li>第一轮只填凡界、灵界。没有选牌时点区域“＋”，会自动选出该界的最优建议牌；再点该界即可放入。已放入且未飞升锁定的牌可以收回。</li><li>结算后，凡界升入灵界，灵界升入仙界，原仙界回牌池。飞升牌保留且锁定，不能随意收回。</li><li>正常飞升后进入弃牌阶段，可弃掉任意手牌，再将手牌补足 8 张，填满空位继续比拼。</li><li>每轮都按灵力差结算，不随轮数自动增加倍率。</li><li>对某位对手三界都不小、至少一界更大，即全胜；该对手额外再结算一次净赢分。全胜至少两家为“得证大道”；被至少两家全胜为“隐忍渡劫”。</li><li>触发“得证大道”或“隐忍渡劫”的玩家，下轮收回自己的全部 10 张场牌，与剩余 3 张手牌合为 13 张；跳过弃牌和补牌，直接重新布置三界。第四轮结算后，累计得分最高者胜。</li></ol></div><div class="rule-block"><h3>三个区域，各有强弱</h3>'+E.realmNames.map((n,z)=>'<p><b>'+n+' · '+E.caps[z]+' 张</b><br>'+E.realmTypes[z].slice().reverse().join(' ＞ ')+'</p>').join('<br>')+'<p><br>A 最大，2 最小；A2、A23、A2345 可以作为最小顺子，QKA 可以连，KA2 不能连。同牌型比较主体点数，再逐一比余牌；花色不分大小。</p></div><div class="rule-block"><h3>本馆灵力表</h3><p>本作参照斗仙牌的公开玩法，采用独立积分表；不是腾讯官方数值版。灵力＝下表基础值＋主体点数（2～14）。同花顺 / 顺子用最高点，A 开头的小顺子按低 A 计算。</p><table class="rule-table"><tr><th>牌型</th><th>凡界</th><th>灵界</th><th>仙界</th></tr>'+['散牌','对子','两对','三条','顺子','同花','葫芦','四条','同花顺'].map(t=>'<tr><td>'+t+'</td>'+[0,1,2].map(z=>'<td>'+(E.realmTypes[z].includes(t)?E.realmBases[z][E.realmTypes[z].indexOf(t)]:'—')+'</td>').join('')+'</tr>').join('')+'</table><p>每个区域四家两两比较，胜者获得双方灵力差，败者扣除相同积分；同灵力但余牌分出胜负时按 1 点灵力差计算，完全相同计 0 分。结算详情会逐项列出。总分为零，纯积分，无充值或兑换。</p></div>';}
+  function realmRules(){return Jade.guide(crest,button);}
   function rulesHTML(){return realmRules();}
-  function renderRules(){app.innerHTML='<section class="lobby">'+topbar()+'<div class="page"><div class="eyebrow muted">LEARN A LITTLE, PLAY A LOT</div><h1>这桌怎么玩</h1><p>先熟悉一手，再慢慢成为高手。</p>'+rulesHTML()+'</div>'+nav()+'</section>';}
-  function modal(title,body,kind){saveBeat();stopTimers();window.ParlorSound.stop();window.ParlorVoice?.stop();window.ParlorFX?.stop();if(kind==='settings')body=socialControls(false)+'<div class="settings-row"><span>仙法演出<small>牌型专属特效 · 可单独关闭对比</small></span>'+button('spells',prefs.spells?'开':'关','toggle '+(prefs.spells?'on':''))+'</div><div class="settings-row"><span>触感反馈<small>落牌轻振，锁阵和高分加重</small></span>'+button('haptics',prefs.haptics?'开':'关','toggle '+(prefs.haptics?'on':''))+'</div>'+body;app.classList.add('scene-paused');modalKind=kind;overlay.innerHTML='<div class="shade"><section class="modal" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="modal-head"><h2>'+title+'</h2>'+button('close','×','iconbtn',false,'aria-label="关闭弹窗"')+'</div>'+body+'</section></div>';overlay.querySelector('button')?.focus();}
-  function closeModal(){overlay.innerHTML='';modalKind='';app.classList.remove('scene-paused');window.ParlorFX?.stop();}
-  function intro(mode){if(mode==='dd'){ddIntro();return;}introMode=mode;modal('斗仙牌','<p>凡界起手，灵界蓄势，仙界定胜负。</p><div class="intro-details"><span><b>4 人</b>你与 AI 牌友</span><span><b>四轮</b>飞升布阵</span><span><b>离线</b>随时可暂停</span></div><div class="difficulty">'+difficultyNames.map((n,i)=>button('difficulty',n,prefs.difficulty===i?'active':'',false,'data-value="'+i+'"')).join('')+'</div><p>'+(prefs.difficulty===0?'牌友出牌更温和，适合熟悉规则。':prefs.difficulty===1?'平衡三界牌力，适合日常对局。':'更深地规划剩余牌型与布阵，AI 不读取你的暗牌。')+'</p>'+button('start',active?'保存旧局进度将被新局替换 · 开始':'入座开局 →','primary wide',false,'style="margin-top:20px"')+button('intro-help','先看玩法','ghost wide',false,'style="margin-top:9px"'),'intro');}
+  function renderRules(){app.innerHTML='<section class="lobby">'+topbar()+'<div class="page"><h1>这桌怎么玩</h1><p>点空位看建议，再点一次就能放牌。</p>'+rulesHTML()+'</div>'+nav()+'</section>';}
+  function modal(title,body,kind){saveBeat();stopTimers();window.ParlorSound.stop();window.ParlorVoice?.stop();window.ParlorFX?.stop();if(kind==='settings')body=socialControls(false)+'<div class="settings-row"><span>仙法演出<small>牌型专属特效 · 可单独关闭对比</small></span>'+button('spells',prefs.spells?'开':'关','toggle '+(prefs.spells?'on':''))+'</div><div class="settings-row"><span>触感反馈<small>落牌轻振，锁阵和高分加重</small></span>'+button('haptics',prefs.haptics?'开':'关','toggle '+(prefs.haptics?'on':''))+'</div>'+body;app.classList.add('scene-paused');modalKind=kind;overlay.innerHTML='<div class="shade"><section class="modal" data-pane="'+kind+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="modal-head"><h2>'+title+'</h2>'+button('close','×','iconbtn',false,'aria-label="关闭弹窗"')+'</div>'+body+'</section></div>';Jade.focus(overlay.querySelector(kind==='intro'?'[data-action=start]':kind==='finish'?'[data-action=again]':'button'));}
+  function closeModal(){Jade.restore(app);overlay.innerHTML='';modalKind='';app.classList.remove('scene-paused');window.ParlorFX?.stop();}
+  function intro(mode){if(mode==='dd'){ddIntro();return;}introMode='realm';modal('斗仙牌',Jade.entry(crest,button,difficultyNames,prefs.difficulty,!!active),'intro');}
   function settings(){modal('小馆设置','<div class="settings-row"><span>牌桌音效<small>洗牌、落牌与胜负提示</small></span>'+button('sound',prefs.sound?'开':'关','toggle '+(prefs.sound?'on':''))+'</div><div class="settings-row"><span>角色语音<small>仙法喊招、报牌与胜局</small></span>'+button('voice',prefs.voice?'开':'关','toggle '+(prefs.voice?'on':''))+'</div><div class="settings-row"><span>牌桌动效<small>关闭后使用轻量提示</small></span>'+button('motion',prefs.motion?'开':'关','toggle '+(prefs.motion?'on':''))+'</div><div class="settings-row"><span>对局节奏<small>调整出牌与仙法演出时长</small></span>'+button('speed',prefs.speed===1?'悠闲':'利落','toggle')+'</div><p class="pause-note">'+esc(store.notice()||'进度和战绩保存在当前设备。')+' '+(ParlorPlatform.version()?'关注作者可点右上角「···」里的「关注」。':'')+'</p>'+button('close','知道了','primary wide'),'settings');}
-  function avatar(p,turn=false,mood=''){return '<div class="avatar pixel-avatar a'+p+(turn?' turn':'')+'" data-mood="'+(mood||'neutral')+'" role="img" aria-label="'+people[p]+'的头像'+(turn?'，当前出牌':'')+(mood==='proud'?'，得意':mood==='surprised'?'，惊讶':'')+'"><img src="./portrait-'+['you','alan','laolu','qinghe'][p]+(mood?'-'+mood:'')+'.webp" alt="" width="96" height="96" draggable="false"></div>';}
-  function gameHeader(title,subtitle){return '<header class="game-header">'+button('leave','‹','iconbtn',false,'aria-label="暂停或返回小馆"')+'<div class="game-title"><strong>'+title+'</strong><small>'+subtitle+'</small></div><div class="game-tools">'+button('game-log','≡','iconbtn',false,'aria-label="对局记录"')+button('game-help','?','iconbtn',false,'aria-label="玩法规则"')+button('settings','☷','iconbtn',false,'aria-label="设置"')+'</div></header>';}
+  function avatar(p,turn=false,mood=''){if(view==='game'&&active?.party)return roster.avatar(active.party[p]);return '<div class="avatar pixel-avatar a'+p+(turn?' turn':'')+'" data-mood="'+(mood||'neutral')+'" role="img" aria-label="'+people[p]+'的头像'+(turn?'，当前出牌':'')+(mood==='proud'?'，得意':mood==='surprised'?'，惊讶':'')+'"><img src="./portrait-'+['you','alan','laolu','qinghe'][p]+(mood?'-'+mood:'')+'.webp" alt="" width="96" height="96" draggable="false"></div>';}
+  function gameHeader(title,subtitle){return '<header class="game-header">'+button('leave','‹','iconbtn',false,'aria-label="暂停或返回小馆"')+'<div class="game-title"><strong>'+title+'</strong><small>'+subtitle+'</small></div><div class="game-tools">'+button('game-log',Jade.icon('scroll'),'iconbtn',false,'aria-label="对局记录"')+button('game-help','?','iconbtn',false,'aria-label="玩法规则"')+button('settings',Jade.icon('settings'),'iconbtn',false,'aria-label="设置"')+'</div></header>';}
   function render(){
+    people.splice(0,4,...(view==='game'&&active?.party?['你',...active.party.slice(1).map(i=>H.characters[i].name)]:['你','阿岚','老陆','青禾']));
     stopTimers();
     app.classList.toggle('scene-paused',!!modalKind||!!(active?.mode==='realm'&&active.phase==='result'&&active.presentationPaused));
     document.getElementById('shell').classList.toggle('no-motion',!prefs.motion);
@@ -326,6 +368,7 @@
       if(active.mode==='dd'){renderDD();schedule();return;}
       const previousWorld=app.querySelector('.realm-game')?.dataset.world;
       renderRealm();
+      roster.decorate(active);
       const game=app.querySelector('.realm-game');
       game.dataset.round=String(active.round);
       if(!game.dataset.world)game.dataset.world=[0,0,1,1,2][active.round];
@@ -341,7 +384,7 @@
         }
       }
       game.insertBefore(sky,game.firstChild);
-      if(active.phase==='arrange')updatePreview();
+      if(active.phase==='arrange'||active.phase==='discard')updatePreview();
       schedule();
     }else if(view==='records')renderRecords();
     else if(view==='rules')renderRules();
@@ -363,18 +406,20 @@
     const label=E.realmNames[z],count=board.length+' / '+E.caps[z];
     const slots=board.map(id=>card(id,{zone:z,locked:s.locked[0][z].includes(id)})).join('')+
         Array.from({length:E.caps[z]-board.length},()=>'<span class="slot">+</span>').join('');
-    return '<div class="zone '+(closed?'closed':e?'filled':'')+'" data-action="put" data-zone="'+z+'" role="button" tabindex="'+(closed?-1:0)+'" aria-label="'+(closed?label+'尚未开放':'点击'+label+'空位获得建议，再点一次放入')+'">'+
+    return '<div class="zone '+(closed?'closed':e?'filled':'')+'" data-action="put" data-zone="'+z+'" role="button" tabindex="'+(closed?-1:0)+'" aria-label="'+(closed?label+'尚未开放':e?label+'已满，'+spellLabel(e,z):'点击'+label+'空位获得建议，再点一次放入')+'">'+
       '<div class="zone-info"><strong>'+crest(z)+label+'</strong><small>'+(closed?'':count)+'</small></div>'+
       (closed?'<div class="sealed-realm">第二轮开启</div>':'<div class="zone-cards">'+slots+'</div><span class="zone-power">'+(e?spellLabel(e,z):'')+'</span>')+'</div>';
   }
   function renderRealm(){const s=active;if(s.phase==='result'){renderRealmResult();return;}const disc=s.phase==='discard';
-    const ops=[1,2,3].map(p=>'<div class="realm-op seat-'+p+'">'+avatar(p)+'<div class="op-info"><strong>'+people[p]+'</strong><small>累计 '+signed(s.scores[p])+'</small></div><div class="op-board">'+[0,1,2].map(z=>'<div><small>'+E.realmNames[z]+'</small><div class="played-cards">'+Array.from({length:z<E.activeZones(s)?E.caps[z]:0},(_,i)=>card(s.locked[p][z][i]??null,{mini:true})).join('')+'</div></div>').join('')+'</div></div>').join('');
+    const ops=[1,2,3].map(p=>'<div class="realm-op seat-'+p+'">'+avatar(p)+'<div class="op-info"><strong>'+people[p]+'</strong><small>累计 '+signed(s.scores[p])+'</small></div><div class="op-board">'+[0,1,2].map(z=>'<div><small>'+E.realmNames[z]+'</small><div class="played-cards">'+Array.from({length:z<E.activeZones(s)?E.caps[z]:0},(_,i)=>card((s.replayRound===s.round?s.boards:s.locked)[p][z][i]??null,{mini:true})).join('')+'</div></div>').join('')+'</div></div>').join('');
     const ready=E.realmReady(s,0),reset=s.resets[0];
+    const missing=s.boards[0].slice(0,E.activeZones(s)).reduce((sum,row,z)=>sum+E.caps[z]-row.length,0);
+    const movable=s.boards[0].some((row,z)=>row.length>s.locked[0][z].length);
     const headline=disc?'飞升换牌':ready?'阵法已成':reset?reset+' · 十三张重布':s.round===1?'初入凡界':'三界布阵';
     const tip=disc?'凡升灵，灵升仙 · 选牌弃掉后补足 8 张':ready?'锁阵后，四人逐界亮牌比拼':reset?'本轮跳过弃补 · 选 10 张牌重新布阵':s.round===1?'凡界放 2 张，灵界放 3 张': '带「升」的牌已锁定，填满其余空位';
     app.innerHTML='<section class="game realm-game planning'+(ready?' arranged':'')+'">'+gameHeader('斗仙牌','第 '+s.round+' / 4 轮 · '+(disc?'弃牌换新':'暗牌布阵'))+
       '<div class="realm-opponents">'+ops+'</div><div class="realm-instruction"><i class="player-stance" aria-hidden="true"></i><div><h2>'+headline+'</h2><p>'+tip+'</p></div></div>'+
-      '<div class="realm-board">'+[0,1,2].map(z=>zoneHTML(s,z)).join('')+'</div><div class="turn-note"><span>我的累计 <b>'+signed(s.scores[0])+'</b></span></div><div class="actionbar">'+(disc?button('discard','弃 '+selected.size+' 张并补到 8 张','primary'):button('undo-board','撤销','ghost',!s.undo?.length)+button('reset-board','重摆','ghost')+button('auto-arrange','一键布阵','secondary')+button('commit','锁阵 · 开始斗仙','primary',!ready))+'</div>'+handHTML(s)+'</section>';
+      '<div class="realm-board">'+[0,1,2].map(z=>zoneHTML(s,z)).join('')+'</div><div class="turn-note"><span>我的累计 <b>'+signed(s.scores[0])+'</b></span></div><div class="actionbar">'+(disc?button('discard','保留手牌，补到 8 张','primary'):button('undo-board','撤销','ghost',!s.undo?.length)+button('reset-board','重摆','ghost',!movable)+button('auto-arrange','一键布阵','secondary')+button('commit',ready?'锁阵斗仙':'还差 '+missing+' 张','primary',!ready))+'</div>'+handHTML(s)+'</section>';
   }
   
   function revealState() {
@@ -475,7 +520,9 @@
           Xe = ae.filter(V => V.diffs[world] * (V.p === 0 ? 1 : -1) > 0).length,
           re = prefs.myFights && action.net[0] !== null,
           ye = V => re ? V.filter(xe => xe.net[0] !== null).length : V.length;
-        rt.innerHTML = "<div>第 " + ye(actions.slice(0, beat - 1)) + " / " + ye(actions) + ' 招 <span>我的胜场</span></div><div class="battle-chain">' + [1, 2, 3].map(V => {
+        rt.classList.toggle("sweep", Xe === 3);
+          rt.classList.toggle("just-won", Xe === 3 && ve && action.winner === 0 && !game.presentationPaused && prefs.spells);
+          rt.innerHTML = "<div>第 " + ye(actions.slice(0, beat - 1)) + " / " + ye(actions) + ' 招 <span>' + (Xe === 3 ? "本界三胜" : "我的胜场") + '</span></div><div class="battle-chain">' + [1, 2, 3].map(V => {
           const xe = ae.find(Dt => Dt.p === V || Dt.q === V),
             be = xe ? xe.diffs[world] * (xe.p === 0 ? 1 : -1) : null;
           return '<span class="' + (be === null ? "" : be > 0 ? "won" : be < 0 ? "lost" : "draw") + '">' + (be === null ? "·" : be > 0 ? "胜" : be < 0 ? "负" : "平") + " " + people[V] + "</span>";
@@ -518,7 +565,7 @@
       P.querySelector("h2").textContent = E.realmNames[world] + " · " + (x === 3 ? "一击三家" : x === 2 ? "双重攻势" : x ? "灵力交锋" : "平分秋色");
       P.querySelector("p").textContent = x ? result.values[winner][world].label + " → " + action.targets.map(ve => people[ve]).join("、") : people[duel.p] + " · " + people[duel.q];
       P.querySelector(".duel-emblem").textContent = x ? people[winner] + " · 灵光一击" : "灵力相抵";
-      ParlorBattle.mount(m, action, world, result.values, G, prefs.motion && prefs.spells, game.presentationPaused && prefs.motion && prefs.spells, game.presentationFraction);
+      ParlorBattle.mount(m, action, world, result.values, G, prefs.motion && prefs.spells, game.presentationPaused && prefs.motion && prefs.spells, game.presentationFraction, game.party);
     }
     if (duel && winner >= 0) {
       const m = result.values[winner][world].label,
@@ -552,14 +599,16 @@
     stopTimers();
     const win = game.scores[0] === Math.max(...game.scores),
       label = "第 " + (1 + game.scores.filter(c => c > game.scores[0]).length) + " 名";
+    if(!game.recorded)game.milestone=roster.earn(game,win);
     game.recorded || (history.unshift({
       mode: game.mode,
-      id: game.seed,
+      lane:H.mode(game),hero:game.party?.[0],day:game.day,
+      id: game.id??game.seed,seed:game.seed,
       time: Date.now(),
       difficulty: sessionDifficulty,
       score: game.scores[0],
       win: win,
-      label: label,
+      label: (game.party?H.characters[game.party[0]].name+' · ':game.day?'同局 · ':'')+label,
       rounds: ParlorStudy.snapshot(game)
     }), history = history.slice(0, 60), history.slice(8).forEach(c => {
       delete c.rounds;
@@ -575,9 +624,11 @@
         p: h,
         score: w
       }) => '<div class="podium-row ' + (h === 0 ? "self" : "") + '"><i>' + (1 + game.scores.filter(X => X > w).length) + "</i>" + avatar(h, false, w === standings[0].score ? "proud" : "") + "<span>" + c + "</span><b>" + signed(w) + "</b></div>").join(""),
-      controls = '<div class="btnrow">' + button("finish-home", "回小馆", "secondary") + button("again", "再来一局", "primary") + "</div>",
+      controls = '<div class="btnrow">' + button("finish-home", "回小馆", "secondary") + (!game.day&&prefs.journey.lastRetry!==H.today()?button("hero-retry","今日重打","secondary",false,'aria-label="每日一次，同牌重打，成绩照常计入"'):"") + button("again", game.day?"再次挑战":"再来一局", "primary") + "</div>",
       total = '<div class="finisher"><i style="--champion:'+standings[0].p+'"></i><div><strong>本局魁首　'+standings[0].name+'</strong><p class="victor-say">四轮比拼，胜负已定</p></div></div><div class="victory"><h2>' + title + '</h2><div class="result-number">' + signed(game.scores[0]) + "</div><small>四轮总积分</small></div>";
-    modal("本局小记", '<div class="results-grid"><div class="podium">' + details + button("final-review", "四轮换牌复盘", "ghost wide") + '</div><div class="medals">' + total + publishPanel() + socialControls(true) + controls + "</div></div>", "finish");
+    modal("本局小记", '<div class="results-grid"><div class="podium">' + details + Jade.review(game.results,button,signed) + '</div><div class="medals">' + total + publishPanel() + socialControls(true) + controls + "</div></div>", "finish");
+    if(game.milestone)overlay.querySelector(".modal-head h2").textContent="本局小记　·　"+game.milestone;
+    if(game.party)roster.fighter(overlay.querySelector(".finisher i"),game.party[standings[0].p]);
     if (!quiet) {
       sound(win ? "win" : "deal");
       voice(game.scores.indexOf(Math.max(...game.scores)), "win", .08);
@@ -596,17 +647,19 @@
       animateCards();
     }
   }
-  function start() {
+  function start(opts={}) {
     var e;
     stopTimers();
-    active = E.newRealm(Date.now() >>> 0);
-    active.id = Date.now();
-    sessionDifficulty = prefs.difficulty;
+    const id=Math.max(Date.now(),(history[0]?.id??0)+1);
+    active=E.newRealm(opts.day?H.dailySeed(opts.day):opts.seed??(id>>>0));
+    active.id=id;
+    if(opts.day)active.day=opts.day;
+    H.init(active,opts.hero);
+    sessionDifficulty=opts.level??prefs.difficulty;
     realmSuggestedZone = null;
     selected.clear();
     view = "game";
-    overlay.innerHTML = "";
-    modalKind = "";
+    closeModal();
     persist();
     render();
     sound("deal");
@@ -744,7 +797,7 @@
       updatePreview();
       const e = document.querySelector('[data-action="discard"]');
       if (e) {
-        e.textContent = "弃 " + selected.size + " 张并补到 8 张";
+        e.textContent = selected.size ? "弃 " + selected.size + " 张，补到 8 张" : "保留手牌，补到 8 张";
       }
     }
   }
@@ -766,7 +819,7 @@
   function showLog() {
     if (active.mode === "dd") modal("这一局的出牌", active.log.length ? active.log.slice().reverse().map(e => '<div class="log-entry"><span>' + (e.player === null ? "牌桌" : people[e.player]) + " · " + esc(e.text) + '</span><div class="played-cards">' + cards(e.cards) + "</div></div>").join("") : "<p>还没有出牌记录。</p>", "log");else {
       const e = active.phase === "result" && !revealState().ready ? active.results.slice(0, -1) : active.results;
-      modal("修行小记", (e.length ? e.map(t => '<div class="result-detail"><span>第 ' + t.round + " 轮</span><b>" + signed(t.delta[0]) + " 分</b></div>").join("") : "<p>本轮比拼尚未结束。</p>") + '<p class="pause-note">这里只展示已完成比拼的轮次，不提前透露当前结算。</p>', "log");
+      modal("修行小记", roster.log(active,e.length)+(e.length ? e.map(t => '<div class="result-detail"><span>第 ' + t.round + " 轮</span><b>" + signed(t.delta[0]) + " 分</b></div>").join("") : "<p>本轮比拼尚未结束。</p>") + '<p class="pause-note">这里只展示已完成比拼的轮次，不提前透露当前结算。</p>', "log");
     }
   }
   function settlementDetail() {
@@ -820,7 +873,7 @@
       X = e.map((B, M) => button("study-round", "第 " + B.round + " 轮", t === M ? "chosen" : "", false, 'data-index="' + M + '"')).join(""),
       D = r.map((B, M) => {
         const me = l.values[M];
-        return '<div class="study-row"><div><strong>' + u[M] + "</strong><small>" + (me ? me.label : "未上阵") + '</small></div><div class="study-cards">' + B.map((ne, Te) => {
+        return '<div class="study-row '+(me?'veil-'+M:'reserve')+'"><div><strong>' + (me?crest(M):Jade.icon('book')) + u[M] + "</strong><small>" + (me ? me.label : "未上阵") + '</small></div><div class="study-cards">' + B.map((ne, Te) => {
           const He = f.includes(ne),
             ze = (p == null ? void 0 : p.z) === M && p.i === Te,
             at = y.some(Le => Le.z === M && Le.i === Te);
@@ -829,8 +882,8 @@
           }), ze ? "picked" : at ? "exchanged" : "", He, 'data-row="' + M + '" data-slot="' + Te + '" aria-pressed="' + ze + '"');
         }).join("") + "</div>" + (me ? "<b>" + me.power + "<small>灵力</small></b>" : "") + "</div>";
       }).join(""),
-      fe = a.net.map((B, M) => "<div><span>" + u[M] + "</span>" + w(B) + w(l.net[M]) + "</div>").join("");
-    overlay.querySelector(".study").innerHTML = '<div class="study-tabs">' + X + '<small>对手牌阵固定 · 仅试算本轮，不影响战绩</small></div><div class="study-main"><div class="study-hand">' + D + '<div class="study-note" aria-live="polite">' + esc(c) + '</div></div><div class="study-result"><div class="study-diff"><small>比实战</small>' + (h ? w(h) : "<b>持平</b>") + '</div><div class="study-table"><div><span>净积分</span><span>实战</span><span>试算</span></div>' + fe + "<div><span>全胜加分</span>" + w(a.bonus) + w(l.bonus) + "</div><div><span>本轮合计</span>" + w(a.total) + w(l.total) + '</div></div><div class="study-tools">' + button("study-reset", "还原", "ghost") + button("study-suggest", "试试换一对", "primary") + "</div></div></div>";
+      fe = a.net.map((B, M) => '<div class="veil-'+M+'"><span>' + u[M] + "</span>" + w(B) + w(l.net[M]) + "</div>").join("");
+    overlay.querySelector(".study").innerHTML = '<div class="study-tabs jade-tabs">' + X + '<small>对手牌阵固定 · 仅试算本轮，不影响战绩</small></div><div class="study-main"><div class="study-hand">' + D + '<div class="study-note" aria-live="polite">' + esc(c) + '</div></div><div class="study-result"><div class="study-diff"><small>比实战</small>' + (h ? w(h) : "<b>持平</b>") + '</div><div class="study-table"><div><span>净积分</span><span>实战</span><span>试算</span></div>' + fe + "<div><span>全胜加分</span>" + w(a.bonus) + w(l.bonus) + "</div><div><span>本轮合计</span>" + w(a.total) + w(l.total) + '</div></div><div class="study-tools">' + button("study-reset", "还原", "ghost") + button("study-suggest", "试试换一对", "primary") + "</div></div></div>";
   }
   function closeStudy() {
     const e = study.origin;
@@ -842,6 +895,9 @@
     }
   }
   function studyAction(command, el) {
+    if(command==='study-round-end'&&modalKind==='finish'&&active?.mode==='realm'){
+      openStudy(ParlorStudy.snapshot(active),'finish',Number(el.dataset.index));return;
+    }
     if (command === "study-now" && (active == null ? void 0 : active.phase) === "result" && revealState().ready) {
       openStudy(ParlorStudy.snapshot(active), "round");
       return;
@@ -871,6 +927,7 @@
   async function action(command, el) {
     var s, a, r, l, u, f, p, y;
     if (!busy) try {
+      if(command.startsWith("hero-")||command==="close"&&modalKind==="trade")return await roster.action(command,el);
       if (command === "close" && modalKind === "study") {
         closeStudy();
         return;
@@ -935,15 +992,13 @@
         await reward();
         return;
       }
-      if (command === "fx-preview" || command === "try-spell" || command === "try-zone") {
-        codex(command === "try-spell" ? Number(el.dataset.value) : command === "fx-preview" ? 8 : demoIndex, command === "try-zone" ? Number(el.dataset.value) : command === "fx-preview" ? 2 : demoZone);
-        return;
-      }
+      if(command==="rule-page"){Jade.changeGuide(el);return;}
       if (command === "publish-score") {
         await publishScore();
         return;
       }
       if (command === "ranks" || command === "rank-period" || command === "rank-board") {
+        if(command==="ranks"&&modalKind==="finish")board=active.party?3:active.day?5:1;
         if (command === "rank-board") {
           board = Number(el.dataset.value);
         }
@@ -957,6 +1012,7 @@
         finish(true);
         return;
       }
+      if(command==="close"&&modalKind==="intro-rules"){intro('realm');return;}
       if (command === "close") {
         if (modalKind === "finish" || modalKind === "review") {
           goHome(false);
@@ -992,7 +1048,7 @@
         return;
       }
       if (command === "intro-help" || command === "game-help") {
-        modal("玩法说明", (command === "intro-help" ? introMode : active.mode) === "dd" ? ddRules() : rulesHTML(), "rules");
+        modal("玩法说明", (command === "intro-help" ? introMode : active.mode) === "dd" ? ddRules() : rulesHTML(), command==="intro-help"&&overlay.querySelector(".gate")?"intro-rules":"rules");
         return;
       }
       if (command === "start") {
@@ -1007,7 +1063,7 @@
         if (active.mode === "dd") {
           openDD(false);
         } else {
-          start();
+          roster.again(active);
         }
         return;
       }
@@ -1151,8 +1207,7 @@
         el.textContent = "牌友锁阵中…";
         await new Promise(h => setTimeout(h, 60));
         try {
-          for (let w = 1; w < 4; w++) E.autoArrange(active, w, sessionDifficulty);
-          E.reveal(active);
+          H.commit(active,sessionDifficulty);
           const h = active.results[active.results.length - 1];
           h.reserve = active.hands[0].slice();
           h.lockedCards = [].concat(...active.locked[0]);
@@ -1314,6 +1369,7 @@
     }
   });
   document.addEventListener("pointerdown", () => {
+    if(view==="game"&&active?.mode==="realm"&&document.querySelector("#fx .fx-screen"))ParlorFX.stop();
     if (prefs.sound || prefs.voice) {
       window.ParlorSound.unlock();
     }

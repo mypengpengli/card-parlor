@@ -53,9 +53,10 @@
     if(s.phase!=='arrange'||![0,1,2,3].every(p=>realmReady(s,p)))throw Error('请填满所有开放区域');
     const nz=activeZones(s),multiplier=realmMultiplier(s.round),values=s.boards.map(b=>b.slice(0,nz).map(realmEval));const delta=[0,0,0,0],zoneDeltas=Array.from({length:nz},()=>[0,0,0,0]),sweeps=[0,0,0,0],losses=[0,0,0,0],pairs=[];
     for(let p=0;p<4;p++)for(let q=p+1;q<4;q++){
-      const diffs=values[p].map((a,z)=>{const b=values[q][z],cmp=compareRealm(a,b);return cmp===0?0:cmp*Math.max(1,Math.abs(a.power-b.power))*multiplier;});let v=0;
+      const diffs=values[p].map((a,z)=>{const b=values[q][z],cmp=compareRealm(a,b);const d=cmp===0?0:cmp*Math.max(1,Math.abs(a.power-b.power))*multiplier;return s.guard>=0?root.ParlorHeroes.guard(s,p,q,a,b,d,z):d;});let v=0;
       diffs.forEach((d,z)=>{v+=d;zoneDeltas[z][p]+=d;zoneDeltas[z][q]-=d;});
       let sweep=null;if(nz===3&&diffs.every(d=>d>=0)&&diffs.some(d=>d>0))sweep=p;else if(nz===3&&diffs.every(d=>d<=0)&&diffs.some(d=>d<0))sweep=q;
+      if(s.block&&s.block.from===sweep&&(s.block.seat===p||s.block.seat===q))sweep=null;
       const bonus=sweep===null?0:Math.abs(v);if(sweep!==null){const loser=sweep===p?q:p;sweeps[sweep]++;losses[loser]++;v+=sweep===p?bonus:-bonus;}
       delta[p]+=v;delta[q]-=v;pairs.push({p,q,diffs,sweep,bonus,total:v});
     }

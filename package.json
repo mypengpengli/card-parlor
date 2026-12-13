@@ -1,11 +1,19 @@
 {
   "name": "card-parlor",
   "private": true,
-  "version": "2.4.0",
-  "description": "牌局小馆，离线横屏卡牌游戏",
+  "version": "2.6.1",
+  "description": "小红书《牌局小馆》和 TapTap《斗仙牌》横屏卡牌游戏",
   "scripts": {
-    "start": "node diagnostics/card-parlor/server.mjs",
-    "test": "node diagnostics/card-parlor/rules.cjs && node diagnostics/card-parlor/check-save.cjs",
+    "start": "node diagnostics/start.mjs",
+    "start:xhs": "node diagnostics/card-parlor/server.mjs",
+    "start:tap": "node taptap-douxian/ops/server.cjs",
+    "setup": "npm --prefix taptap-douxian ci --no-audit --no-fund",
+    "test": "npm run test:xhs && npm --prefix taptap-douxian test",
+    "test:xhs": "node diagnostics/card-parlor/rules.cjs && node diagnostics/card-parlor/check-save.cjs && node card-parlor/tests/engine.test.cjs && node card-parlor/tests/heroes.test.cjs",
+    "test:ui": "node diagnostics/card-parlor/heroes-qa.cjs && npm --prefix taptap-douxian run test:startup && npm --prefix taptap-douxian run test:ui && npm --prefix taptap-douxian run test:roles && npm --prefix taptap-douxian run test:rematch",
+    "build": "npm run build:xhs && npm run build:tap",
+    "build:xhs": "node diagnostics/card-parlor/build.cjs",
+    "build:tap": "npm --prefix taptap-douxian run build",
     "build:win": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File diagnostics/card-parlor/build.ps1"
   },
   "engines": {

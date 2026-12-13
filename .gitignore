@@ -16,3 +16,15 @@ Thumbs.db
 **/renders/
 **/.hyperframes/
 **/.thumbnails/
+
+.local/
+.taptap/
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.zip
+**/reports/
+**/materials/screenshots-v*/

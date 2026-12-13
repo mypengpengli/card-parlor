@@ -5,3 +5,6 @@
 card-parlor/voice-data.js linguist-generated=true
 card-parlor/voice-dd.js linguist-generated=true
 card-parlor/voice-realm-data.js linguist-generated=true
+
+*.cmd text eol=crlf
+taptap-douxian/src/voice-*.js linguist-generated=true

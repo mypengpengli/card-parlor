@@ -1,0 +1,33 @@
+html,body{background:#071525}
+.loading-save{text-align:center;background:radial-gradient(ellipse at top,#14414e,#081e33 65%);color:#ffe2a0}
+.loading-save strong{font:700 52px KaiTi,serif;letter-spacing:12px}
+.loading-save p,.boot-retry{color:#c2e6df;font-size:17px;letter-spacing:1px}
+.boot-retry{visibility:hidden;animation:boot-show 0s 6s forwards}
+.boot-retry a{display:inline-block;margin:16px auto;padding:12px 32px;color:#342415;background:#f6d089;text-decoration:none;border-radius:7px}
+.boot-failed .boot-retry{visibility:visible;animation:none}
+@keyframes boot-show{to{visibility:visible}}
+#shell .topbar,#shell .game-header{padding-right:calc(24px + var(--host-room,0px))}
+/* Reserve the tool row and the full travel of the fingertip beside the skill. */
+#shell .game-header .hero-trigger{
+  left:calc(50% - var(--host-room,0px) * .44);
+  left:min(50%,calc(100% - var(--host-room,0px) - 364px));
+}
+.shrine footer .rank-entry{margin-left:auto;padding:11px 20px;letter-spacing:2px;border-color:#d6b377a3}
+.board-actions,.end-tools{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px}
+.board-actions>button{padding:10px 18px}
+.end-tools{margin:5px 0 10px}
+.end-tools:empty,.end-tools:has(>span:only-child:empty),#ad-slot:empty{display:none}
+.end-tools button{font-size:14px;min-height:38px;padding:6px 12px}
+.ad-button{display:inline-flex;align-items:center;gap:8px;color:#ffe7ab;background:linear-gradient(115deg,#193751,#183444 60%,#34435c);border:1px solid #c8a777;border-radius:9px}
+.ad-button b{font-size:12px;border:1px solid currentColor;border-radius:4px;padding:2px 4px}
+.shrine footer .ticket-entry,.end-tools .claimed{background:linear-gradient(115deg,#174e4c,#123335);border:1px solid #85d5c6;border-radius:6px;color:#b5f6dd}
+.shrine footer .ticket-entry b{color:#ffe6ab;font:700 21px Georgia,serif}
+.ticket-list{max-height:245px;overflow-y:auto}
+.ticket-row{display:flex;align-items:center;gap:22px;padding:12px 4px;border-top:1px solid #8cbece40;color:#e1f3f6}
+.ticket-row strong{margin-left:auto;color:#ffe3a5}
+.ticket-row .primary{padding:10px 20px}
+.board-disclosure{display:block;text-align:center;color:#bfd6df;font-size:13px;line-height:1.4}
+.modal .board-actions+p{margin:15px 0}
+#shell .rank-scroll{height:auto;max-height:246px}
+#shell .modal{overscroll-behavior:contain}
+#shell .settings-row small{max-width:33em}

@@ -1,51 +1,70 @@
-# 牌局小馆
+# 斗仙牌 · 双平台源码
 
-一款横屏 H5 卡牌游戏。斗仙牌里，四名牌手在凡界、灵界和仙界布阵，四轮后按总积分排名。也可以在首页右下角选择三人斗地主。两种玩法分别保存进度和战绩。
+四名牌手在凡界、灵界、仙界布阵，四轮后按总积分排名。经典斗仙和仙法斗仙分别计分。选用角色后，每局能施展一次专属技能。
 
-![斗仙牌里的三界布阵和出招预览](docs/arrange.png)
+| 平台 | 版本 | 源码 | 平台差异 |
+| --- | --- | --- | --- |
+| 小红书《牌局小馆》 | 2.6.1 | [card-parlor](card-parlor/) | 今日同局、每日限免、成就解锁、战绩分享，另有三人斗地主 |
+| TapTap《斗仙牌》 | 1.1.1 | [taptap-douxian/src](taptap-douxian/src/) | 纯斗仙牌，含再战券和角色限时解锁逻辑。真实广告默认关闭 |
 
-## 开始游戏
+![首次可用时，顶部提示点此施法，手牌右上方也可以操作](docs/arrange.png)
 
-安装 Node.js 22 或更新版本，在仓库根目录运行以下命令。预览和基础测试只使用 Node 内置模块。
+## 在另一台电脑上继续开发
+
+安装 Git 和 Node.js 22 或以上版本。首次下载后，进入仓库根目录即可启动两端的源码预览。无需平台账号。
 
 ```sh
+git clone https://github.com/mypengpengli/card-parlor.git
+cd card-parlor
 npm start
 ```
 
-打开 [本地牌局](http://127.0.0.1:8793/)。第一次点「＋」预览该界的推荐组合，再点一次落牌。可以手动滑选、撤销或一键布阵。锁阵后逐界亮牌，点「只看我」可以跳过其他牌手之间的演出。
+用浏览器打开 [小红书版](http://127.0.0.1:8793/) 或 [TapTap 版](http://127.0.0.1:8826/douxian/)。保存代码后刷新页面。只调一个平台时运行 `npm run start:xhs` 或 `npm run start:tap`。按 Ctrl+C 退出。
 
-普通浏览器可以体验两种玩法。没有小红书客户端时，本次游戏进度仅在当前页面保留，刷新会丢失。存档、排行榜、分享、触感和赞赏等依赖客户端及发布配置。
+- 快速体验时，点阿岚选将出战，试试顶部和手牌旁的施法入口。点一次空位预览推荐牌，再点一次落牌。锁阵后可以跳过演出。
+- 普通浏览器下，小红书版刷新会丢失当页进度，TapTap 版使用浏览器本机存储。换电脑不会迁移玩家存档或开发者登录状态。
+- 仓库已有两端的语音、人物和战斗图集，运行时无需语音生成服务。另有[角色原图与制作说明](taptap-douxian/materials/角色美术.md)和 [HyperFrames 动效工程](videos/card-parlor-fx/)。
 
-![仙界对战](docs/battle.png)
+## 构建和回归
 
-## 从哪里开始改
-
-| 想改的内容 | 位置 |
-| --- | --- |
-| 游戏入口、发牌、布阵和结算页面 | [index.html](card-parlor/index.html) · [app.js](card-parlor/app.js) |
-| 斗仙牌与斗地主的牌型、AI 和计分 | [engine.js](card-parlor/engine.js) · [landlord.js](card-parlor/landlord.js) |
-| 战斗动作、打击节奏、仙法图集 | [battle.js](card-parlor/battle.js) · [feel.js](card-parlor/feel.js) · [effects.js](card-parlor/effects.js) |
-| 三界场景、横屏布局和安全区 | [vista.css](card-parlor/vista.css) · [landscape.css](card-parlor/landscape.css) · [stage.js](card-parlor/stage.js) |
-| 音效与语音调度 | [sound.js](card-parlor/sound.js) · [voice.js](card-parlor/voice.js) |
-| 复盘、存档和平台接入 | [study.js](card-parlor/study.js) · [save.js](card-parlor/save.js) · [platform.js](card-parlor/platform.js) · [rank.js](card-parlor/rank.js) |
-| 特效编辑工程 | [HyperFrames](videos/card-parlor-fx/) · [八种牌型](videos/card-parlor-fx/spell-pack/) |
-
-`card-parlor/` 包含游戏运行所需的全部文件。语音数据和 WebP 图集已打包在本地，运行游戏无需语音服务或动效工具。特效编辑工程可选，预览时会加载 GSAP。重新导出图集还需要 FFmpeg。飞升演出实际读取 `fx-ascent-small.webp`，重做图集时还需按 [effects.js](card-parlor/effects.js) 的规格导出小尺寸版本。
-
-## 测试与打包
+首次构建或依赖变更后运行 `npm run setup`。两端工具共用 [TapTap 目录的依赖锁文件](taptap-douxian/package-lock.json)。下列命令均在仓库根目录执行。
 
 ```sh
+npm run setup
 npm test
+npm run build
+npm run test:ui
 ```
 
-基础测试覆盖两种玩法的整局对战、计分、牌张守恒、复盘隔离和存档迁移。浏览器回归脚本在 [diagnostics/card-parlor](diagnostics/card-parlor/)。这些脚本通过 9373 端口控制独立 Chromium 测试实例，会重载页面并写入模拟存档。请用单独的浏览器配置目录，依次运行脚本。
+`npm test` 检查牌张守恒、计分、角色技能、复盘、存档与模拟平台接口。浏览器测试使用独立的测试上下文，需要 Microsoft Edge，或将环境变量 `BROWSER_PATH` 指向 Chromium 可执行文件。测试不会调用真实广告、提交线上分数或上传游戏。
 
-在 Windows 上执行 `npm run build:win`。首次构建通过 npx 获取指定版本的 esbuild。构建脚本会检查资源、脚本和 ZIP 结构，产物写入 `submission/`。仓库附有 [3∶4 封面](docs/cover.png)。打包不会自动上传或发布。
+| 构建命令 | 本地产物 | 压缩包入口 |
+| --- | --- | --- |
+| `npm run build:xhs` | `submission/牌局小馆-v2.6.1/牌局小馆-v2.6.1.zip`，同目录有封面和图标 | `index.html` |
+| `npm run build:tap` | `taptap-douxian/dist/douxian-taptap-v1.1.1.zip` 与校验文件 | `douxian/index.html` |
 
-发布自己的版本前，请核对 [小工具容器能力](https://miniapp-sandbox.xiaohongshu.com/minitool/doc) 以及自己后台的能力开关。当前源码按原项目已开通赞赏配置，未开通时请将 [platform.js](card-parlor/platform.js) 中的 `rewardEnabled` 设为 `false`。
+构建产物由源码生成，Git 仓库不跟踪 ZIP、依赖目录和本机测试报告。Windows 上原有的 `npm run build:win` 仍能构建小红书版。
 
-## 一起改进
+## 从哪里改
 
-欢迎用 [Issues](https://github.com/mypengpengli/card-parlor/issues) 报告问题或讨论玩法。提交修改时请 Fork 仓库，在新分支修改并运行测试，然后向 `main` 发起 Pull Request。
+两个平台分别维护运行文件。修复共同玩法时，请同时检查两个源码目录的同名文件，然后运行双端测试。
 
-改动动效或牌局节奏时，请参考 [手感设计原则](diagnostics/card-parlor/GAME-FEEL-STRATEGY.md)，附上同一局面的前后对比，并检查暂停、跳过和关闭动画。涉及规则调整时请单独说明对计分和胜负的影响。请勿提交账号凭据、真实存档或含个人信息的截图。
+| 功能 | 主要文件 |
+| --- | --- |
+| 大厅、操作、结算 | `index.html`、`app.js`、`jade.js` 和各场景 CSS |
+| 选将、提示、回溯与技能 | `heroes.js`、`heroes-ui.js`、`heroes.css` |
+| 计分、布阵、AI 和复盘 | `engine.js`、`study.js`，小红书版另有 `landlord.js` |
+| 战斗、音效、语音 | `battle.js`、`feel.js`、`effects.js`、`sound.js`、`voice.js` |
+| 客户端、安全区、存档、榜单 | 各自的 `platform.js`、`stage.js`、`save.js` 和 `rank.js` |
+
+- 小红书新增运行资源时更新 [打包清单](diagnostics/card-parlor/files.json)。版本号在根目录的 `package.json`。发布前按自己的后台配置核对 [赞赏开关](card-parlor/platform.js) 和排行榜权限。
+- TapTap 的版本号在 `taptap-douxian/package.json`、依赖锁文件和 [tap-config.js](taptap-douxian/src/tap-config.js)。独立发行时请替换榜单配置。官方 CLI、真机扫码和商店素材生成见 [TapTap 开发说明](taptap-douxian/README.md)。
+- 修改动效时参考 [手感设计原则](diagnostics/card-parlor/GAME-FEEL-STRATEGY.md)，核对减少动画、暂停、跳过和窄屏触摸。平台鉴权、声音、震动和实际广告需使用对应客户端验证。
+
+![六位角色和选将界面](docs/roster.png)
+
+## 协作
+
+仓库维护者在已有副本中先运行 `git pull --ff-only` 同步进度，再新建分支。外部开发者可 Fork 后修改，向 `main` 发起 Pull Request。请说明影响的平台、测试结果和玩法变化。问题反馈请使用 [Issues](https://github.com/mypengpengli/card-parlor/issues)。
+
+请勿提交平台凭据、登录二维码、实名资料或真实存档。平台协议、实名认证、备案、财务设置和正式发布由账号本人确认。

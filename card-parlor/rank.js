@@ -43,21 +43,23 @@
     req.then(clean,clean);
     return req;
   }
-  function scores(history){
+  function scores(history,lane){
     const recent=history.slice(0,5);
     if(!recent.length||!Number.isFinite(recent[0].score))return [];
     const values=[recent[0].score];
-    if(recent.length===5&&recent.every(r=>Number.isFinite(r.score)))values.push(recent.reduce((n,r)=>n+r.score,0)/5);
+    if(lane!=="daily"&&recent.length===5&&recent.every(r=>Number.isFinite(r.score)))values.push(recent.reduce((n,r)=>n+r.score,0)/5);
     return values;
   }
   async function submit(round,history){
-    if(!enabled()||round.phase!=='over'||!round.recorded||round.results.length!==4||history[0]?.id!==round.seed||round.sending)return;
+    if(!enabled()||round.phase!=='over'||!round.recorded||round.results.length!==4||history[0]?.id!==(round.id??round.seed)||round.sending)return;
     round.sending=true;
     try{
-      const values=scores(history);
+      const H=window.ParlorHeroes,lane=H.mode(round),offset=lane==="daily"?4:lane==="magic"?2:0;
+      if(round.day&&round.day!==H.today())throw Error("本局已跨日");
+      const values=scores(H.group(history,lane),lane);
       for(let i=0;i<values.length;i++){
         if(round.sent?.[i])continue;
-        const result=await api('submitScore',{board:i+1,score:values[i]});
+        const result=await api('submitScore',{board:offset+i+1,score:values[i]});
         if(!Number.isFinite(result?.score))throw Error();
         (round.sent||(round.sent=[]))[i]=true;
         invalidate();
