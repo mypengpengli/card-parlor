@@ -33,6 +33,14 @@
 .hero-tile span{font-size:18px;align-self:end;font-weight:700;letter-spacing:1px}
 .hero-tile small{align-self:start;font-size:13px;margin-top:4px;color:var(--tint)}
 .hero-tile.dimmed small{color:#acbac4}
+.hero-tile.rentable small{color:#ffda8a;font-weight:700}
+.hero-tile.rentable small:before,.rent-video:before{content:'';display:inline-block;vertical-align:baseline;border:5px solid transparent;border-right:0;border-left:8px solid currentColor;margin-right:4px}
+.hero-tile.rentable:not(.chosen){border-color:#b28c536b;background:linear-gradient(110deg,#102739,#303334)}
+.hero-launch .rent-hint{color:#bad2da;font-size:16px;flex:1;text-align:center}
+.hero-launch .rent-video{flex:1}
+.hero-launch .rent-video:before{border-width:7px 0 7px 11px;margin-right:8px}
+.hero-launch [data-action=hero-preview]{min-width:146px}
+.hero-tiles small,.hero-paint>b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .hero-tile.chosen{border-color:var(--tint);box-shadow:inset 0 0 0 1px var(--tint);background:#294255}
 .hero-lore{border-top:1px solid #bca57555;padding-top:9px}
 .hero-lore h3{display:flex;gap:8px;align-items:center;margin:0;color:var(--tint);font:700 24px var(--ink-font)}

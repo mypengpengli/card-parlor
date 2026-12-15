@@ -1,6 +1,6 @@
 // Public client configuration only. Enable after the corresponding service is ready.
 window.DouxianConfig = Object.freeze({
-  version: '1.1.2',
+  version: '1.1.3',
   ads: true,
   analytics: false,
   shareTemplate: '',

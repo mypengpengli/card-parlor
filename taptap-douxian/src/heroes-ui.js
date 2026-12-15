@@ -16,7 +16,7 @@
     const {prefs,button,card,modal,toast,closeModal,persist,sound,haptic,social}=ctx;
     let pick=0,level=1,give=[],take=[],waiting=false;
     const available=id=>H.unlock(id,prefs,social);
-    const badge=id=>available(id)||'待解锁';
+    const badge=id=>available(id)||(ctx.videoWait()===0?'广告解锁':'高级角色');
     const count=id=>prefs.journey?.mastery?.[id]||0;
     function earn(g,win){
       const advanced=[3,4,5],owned=advanced.map(i=>available(i)==='已修成');
@@ -36,22 +36,66 @@
     function quest(id){
       const n=prefs.journey||{},v=[n.wins||0,n.games||0,n.runs||0][id-3],t=[3,10,5][id-3];
       if(social&&t&&v<t)return ['累计夺魁 3 次','打完 10 局斗仙','打出 5 次同花顺'][id-3]+' 永久解锁　'+v+' / '+t;
-      if(!available(id))return ctx.lockText();
+      if(!available(id)){
+        if(!ctx.supportsAds())return '在 TapTap 客户端可看广告解锁 24 小时';
+        if(ctx.videoWait()>0)return '打完一局且前台满 1 分钟后，可看广告解锁 24 小时';
+        return '完整看完 1 条广告，仅解锁'+heroes[id].name+'，本机可用 24 小时';
+      }
+      if(id>=3&&!social){
+        const end=new Date(prefs.journey.rent[id]);
+        return '已解锁至 '+(end.getMonth()+1)+' 月 '+end.getDate()+' 日 '+end.toTimeString().slice(0,5)+'　·　期间可多次出战';
+      }
       return count(id)>=3?'已修得金框　·　出战 '+count(id)+' 局':'再打 '+(3-count(id))+' 局点亮专属金框';
     }
     const attr=i=>'data-value="'+i+'"';
+    let refreshTimer;
+    function stopRefresh(){clearTimeout(refreshTimer);}
+    // Update labels in place. Never replace the preview button with a video action.
+    function refresh(){
+      stopRefresh();
+      if(ctx.kind()!=='roster'||waiting||document.hidden)return;
+      const pane=document.querySelector('[data-pane=roster]');
+      if(!pane)return;
+      const wait=ctx.videoWait(),ok=available(pick);
+      if(!!ok!==!!pane.querySelector('[data-action=hero-play]')||
+         (!ok&&wait===0)!==!!pane.querySelector('[data-action=hero-rent]')){
+        hall();return;
+      }
+      let next=wait>0?wait:Infinity;
+      pane.querySelectorAll('.hero-tile').forEach((tile,i)=>{
+        if(i<3)return;
+        const unlocked=available(i);
+        tile.classList.toggle('dimmed',!unlocked);
+        tile.classList.toggle('rentable',!unlocked&&wait===0);
+        tile.querySelector('small').textContent=badge(i);
+        const left=prefs.journey?.rent?.[i]-Date.now();
+        if(left>0)next=Math.min(next,(left-1)%60000+1);
+      });
+      pane.querySelector('.hero-paint>b').textContent=badge(pick);
+      if(Number.isFinite(next))refreshTimer=setTimeout(refresh,Math.ceil(next)+5);
+    }
+    function lockedActions(){
+      const preview=button('hero-preview','预览仙法','secondary',waiting);
+      if(!ctx.supportsAds())return preview;
+      const video=ctx.videoWait()===0
+        ?button('hero-rent',waiting?'正在准备…':'看广告解锁 24 小时','primary rent-video',waiting)
+        :'<span class="rent-hint">'+(ctx.history().length?'前台满 1 分钟开放':'完成首局后开放')+'</span>';
+      return preview+video;
+    }
     function hall(){
+      stopRefresh();
       const h=heroes[pick],ok=available(pick),g=ctx.get();
       const tiles=heroes.map((v,i)=>button('hero-select',face(i)+'<span>'+v.name+'</span><small>'+badge(i)+'</small>',
         'hero-tile'+(i===pick?' chosen':'')+(count(i)>=3?' gilded':'')+(available(i)?'':' dimmed'),waiting,
         attr(i)+' style="'+style(i)+'" aria-pressed="'+(pick===i)+'"')).join('');
       const levels=ctx.difficultyNames.map((n,i)=>button('hero-level',n,i===level?'chosen':'',waiting,attr(i)+' aria-pressed="'+(i===level)+'"')).join('');
-      const fight=ok?button('hero-play',g&&g.phase!=='over'?'替换旧局出战':'选定出战　›','primary',waiting):ctx.unlockButton?.(pick,waiting)||button('hero-preview','预览仙法','secondary');
+      const fight=ok?'<div>'+levels+'</div>'+button('hero-play',g&&g.phase!=='over'?'替换旧局出战':'选定出战　›','primary',waiting):lockedActions();
       modal('仙法斗仙　·　择仙出战','<div class="hero-gallery" style="'+style(pick)+'"><div class="hero-paint">'+face(pick)+
         '<div><small>'+h.title+'</small><strong>'+h.name+'</strong></div><b>'+badge(pick)+'</b></div><div class="hero-info"><div class="hero-tiles">'+tiles+
         '</div><div class="hero-lore"><h3><i>'+h.sign+'</i>'+h.skill+'<small>'+when(pick)+' · 每局一次</small></h3><p>'+h.desc+'</p><div>'+quest(pick)+'</div></div>'+
-        '<div class="hero-launch"><div>'+levels+'</div>'+fight+'</div></div></div>','roster');
+        '<div class="hero-launch">'+fight+'</div></div></div>','roster');
       if(waiting)document.querySelector('[data-pane=roster] [data-action=close]').disabled=true;
+      refresh();
     }
     function open(id){
       pick=H.valid(id)?id:social?3+H.today()%3:0;
@@ -173,7 +217,7 @@
       }
     }
     const avatar=id=>'<div class="avatar hero-avatar" role="img" aria-label="'+heroes[id].name+'">'+face(id)+'</div>';
-    return {earn,lobby,decorate,action,again,log,avatar,open,fighter};
+    return {earn,lobby,decorate,action,again,log,avatar,open,fighter,refresh,stopRefresh};
   }
   root.ParlorRoster={create};
 })(window);

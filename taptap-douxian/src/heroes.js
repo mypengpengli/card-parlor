@@ -22,7 +22,10 @@
     const n=prefs.journey||{};
     if(social&&[n.wins>=3,n.games>=10,n.runs>=5][id-3])return '已修成';
     const remaining=Number(n.rent?.[id]||0)-now;
-    if(remaining>0)return remaining>=3600000?Math.ceil(remaining/3600000)+' 小时':Math.ceil(remaining/60000)+' 分钟';
+    if(remaining>0){
+      const minutes=Math.ceil(remaining/60000);
+      return '剩 '+Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0');
+    }
     return social&&id===3+today(now)%3?'今日限免':'';
   }
   function earn(g,prefs,win){

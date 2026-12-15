@@ -24,7 +24,8 @@
   let visibleFrom=document.hidden?null:performance.now();
   const foregroundMs=()=>Math.min(introLimit,introMs+(visibleFrom===null?0:Math.max(0,performance.now()-visibleFrom)));
   const supportsAds=()=>window.DouxianConfig.ads&&typeof window.tap?.createRewardedVideoAd==='function'&&!store.notice();
-  const canOfferVideo=()=>supportsAds()&&visibleFrom!==null&&!document.hidden&&history.length>0&&foregroundMs()>=introLimit;
+  const videoWait=()=>supportsAds()&&visibleFrom!==null&&!document.hidden&&history.length?introLimit-foregroundMs():Infinity;
+  const canOfferVideo=()=>videoWait()===0;
   // Tickets reference the finished match. Several matches may share one shuffled deck.
   const tickets=saved?.tickets||[];
   function persist(){
@@ -261,14 +262,6 @@
       if(modalKind==='finish')finish(true);
     }
   }
-  function lockText(){
-    if(!supportsAds())return '角色暂未开放，可先预览仙法';
-    if(!history.length)return '先免费打完一局，试试三位常驻角色';
-    return canOfferVideo()?'完整观看一次视频广告，本机解锁该角色 24 小时':'初入三界，先预览仙法，稍后再来解锁';
-  }
-  function unlockButton(id,waiting){
-    return canOfferVideo()?button('hero-rent',waiting?'正在准备…':'看广告解锁 24 小时','primary',waiting):button('hero-preview','预览仙法','secondary');
-  }
   async function lease(id){
     if(!canOfferVideo()||!H.valid(id)||H.unlock(id,prefs,false)||busy||modalKind!=='roster'||!persist())return;
     busy=true;
@@ -283,7 +276,7 @@
     }finally{busy=false;}
   }
   const H=window.ParlorHeroes;
-  const roster=window.ParlorRoster.create({prefs,app,button,card,modal,closeModal,toast,persist,sound,haptic,render,afterAction,signed,difficultyNames,get:()=>active,history:()=>history,difficulty:()=>sessionDifficulty,kind:()=>modalKind,social:false,launch:opts=>start(null,opts),lockText,unlockButton,lease});
+  const roster=window.ParlorRoster.create({prefs,app,button,card,modal,closeModal,toast,persist,sound,haptic,render,afterAction,signed,difficultyNames,get:()=>active,history:()=>history,difficulty:()=>sessionDifficulty,kind:()=>modalKind,social:false,launch:opts=>start(null,opts),supportsAds,videoWait,lease});
   function renderLobby(){
     app.innerHTML='<section class="shrine">'+topbar()+
       '<div class="shrine-body"><div class="shrine-copy"><div class="inscription">'+Jade.sigils(crest)+'</div><h1>斗仙牌</h1><p>'+Jade.cloud()+'四人布阵　以牌御法'+Jade.cloud()+'</p>'+
@@ -300,7 +293,7 @@
   function rulesHTML(){return realmRules();}
   function renderRules(){app.innerHTML='<section class="lobby">'+topbar()+'<div class="page"><h1>这桌怎么玩</h1><p>点空位看建议，再点一次就能放牌。</p>'+rulesHTML()+'</div>'+nav()+'</section>';}
   function modal(title,body,kind){saveBeat();stopTimers();window.ParlorSound.stop();window.ParlorVoice?.stop();window.ParlorFX?.stop();if(kind==='settings')body=analyticsControl()+'<div class="settings-row"><span>仙法演出<small>牌型专属特效 · 可单独关闭对比</small></span>'+button('spells',prefs.spells?'开':'关','toggle '+(prefs.spells?'on':''))+'</div><div class="settings-row"><span>触感反馈<small>落牌轻振，锁阵和高分加重</small></span>'+button('haptics',prefs.haptics?'开':'关','toggle '+(prefs.haptics?'on':''))+'</div>'+body;app.classList.add('scene-paused');modalKind=kind;overlay.innerHTML='<div class="shade"><section class="modal" data-pane="'+kind+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="modal-head"><h2>'+title+'</h2>'+button('close','×','iconbtn',false,'aria-label="关闭弹窗"')+'</div>'+body+'</section></div>';Jade.focus(overlay.querySelector(kind==='intro'?'[data-action=start]':kind==='finish'?'[data-action=again]':'button'));}
-  function closeModal(){Jade.restore(app);overlay.innerHTML='';modalKind='';app.classList.remove('scene-paused');window.ParlorFX?.stop();}
+  function closeModal(){roster.stopRefresh();Jade.restore(app);overlay.innerHTML='';modalKind='';app.classList.remove('scene-paused');window.ParlorFX?.stop();}
   function intro(){modal('斗仙牌',Jade.entry(crest,button,difficultyNames,prefs.difficulty,!!active),'intro');}
   function settings(){modal('小馆设置','<div class="settings-row"><span>牌桌音效<small>洗牌、落牌与胜负提示</small></span>'+button('sound',prefs.sound?'开':'关','toggle '+(prefs.sound?'on':''))+'</div><div class="settings-row"><span>角色语音<small>仙法喊招、报牌与胜局</small></span>'+button('voice',prefs.voice?'开':'关','toggle '+(prefs.voice?'on':''))+'</div><div class="settings-row"><span>牌桌动效<small>关闭后使用轻量提示</small></span>'+button('motion',prefs.motion?'开':'关','toggle '+(prefs.motion?'on':''))+'</div><div class="settings-row"><span>对局节奏<small>调整出牌与仙法演出时长</small></span>'+button('speed',prefs.speed===1?'悠闲':'利落','toggle')+'</div><p class="pause-note">'+esc(store.notice()||'进度和战绩保存在当前设备。')+' 清理缓存可能丢失进度。</p>'+button('close','知道了','primary wide'),'settings');}
   function avatar(p,turn=false,mood=''){if(view==='game'&&active?.party)return roster.avatar(active.party[p]);return '<div class="avatar pixel-avatar a'+p+(turn?' turn':'')+'" data-mood="'+(mood||'neutral')+'" role="img" aria-label="'+people[p]+'的头像'+(turn?'，当前出牌':'')+(mood==='proud'?'，得意':mood==='surprised'?'，惊讶':'')+'"><img src="./portrait-'+['you','alan','laolu','qinghe'][p]+(mood?'-'+mood:'')+'.webp" alt="" width="96" height="96" draggable="false"></div>';}
@@ -1166,6 +1159,7 @@
     background=hidden;
     if (hidden) {
       introMs=foregroundMs();visibleFrom=null;
+      roster.stopRefresh();
       gesture=null;
       saveBeat();
       stopTimers();
@@ -1175,6 +1169,7 @@
       window.ParlorFX.stop();
     } else {
       visibleFrom=performance.now();
+      if(modalKind==='roster')roster.refresh();
       if (view === "game" && (active == null ? void 0 : active.phase) === "result" && !modalKind) {
         render();
       } else {

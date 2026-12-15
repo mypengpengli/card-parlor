@@ -50,6 +50,7 @@ const path=require('node:path'),assert=require('node:assert/strict');
     const commit=async()=>{await act('auto-arrange');await act('commit');await act('skip-reveal');await btn('next-round').waitFor();};
     await act('hero-hall');await page.locator('.hero-tile').nth(3).tap();
     assert.equal(await btn('hero-rent').count(),0);
+    assert.match(await page.locator('.hero-lore').innerText(),/打完一局.*广告解锁 24 小时/);
     await act('hero-preview');await act('close');
     await page.evaluate(()=>goBackground());
     await page.clock.fastForward(65000);
@@ -66,9 +67,30 @@ const path=require('node:path'),assert=require('node:assert/strict');
     await act('hero-hall');await page.locator('.hero-tile').nth(3).tap();
     assert.equal(await btn('hero-rent').count(),0);
     assert.deepEqual(await page.evaluate(()=>adOpts),[]);
-    await act('close');await page.clock.fastForward(61000);
+    await page.clock.fastForward(61000);
+    await btn('hero-rent').waitFor();
+    assert.equal(await page.locator('.hero-tile.rentable').count(),3);
     console.log('PASS first match, foreground time, background pause and persisted ad protection');
-    await act('hero-hall');await page.locator('.hero-tile').nth(3).tap();
+    const shot=tag=>page.screenshot({path:path.join(__dirname,'../reports/hero-'+tag+'.png'),animations:'disabled'});
+    for(const [w,h] of [[667,375],[390,844],[844,390],[1280,720],[2560,1080],[1080,2340]]){
+      await page.setViewportSize({width:w,height:h});
+      await page.waitForFunction(()=>window.ParlorStage.rotated===(innerWidth<innerHeight));
+      for(const i of [3,4,5]){
+        await page.locator('.hero-tile').nth(i).tap();
+        const name=await page.locator('.hero-paint strong').textContent();
+        assert.ok((await page.locator('.hero-lore').innerText()).includes('仅解锁'+name));
+        assert.equal(await btn('hero-play').count(),0);
+        for(const key of ['hero-preview','hero-rent']){
+          const b=await btn(key).boundingBox();
+          assert.ok(b&&b.x>=0&&b.y>=0&&b.x+b.width<=w+1&&b.y+b.height<=h+1,key+' clipped at '+w+'x'+h);
+        }
+      }
+    }
+    await page.setViewportSize({width:844,height:390});
+    await page.waitForFunction(()=>!window.ParlorStage.rotated);
+    await page.locator('.hero-tile').nth(3).tap();
+    await shot('offer');
+    await act('hero-preview');
     assert.equal(await page.evaluate(()=>adsShown),0);
     await act('hero-rent');await btn('hero-rent').waitFor();
     assert.equal((await state()).prefs.journey?.rent?.[3],undefined);
@@ -77,6 +99,25 @@ const path=require('node:path'),assert=require('node:assert/strict');
     assert.deepEqual(await page.evaluate(()=>adHandlers()),[0,0,0]);
     assert.deepEqual(await page.evaluate(()=>adOpts),[{orientation:'landscape'},{orientation:'landscape'}]);
     assert(until>=t+86400000&&until<t+86410000);
+    assert.deepEqual(Object.keys((await state()).prefs.journey.rent),['3']);
+    assert.equal(await btn('hero-rent').count(),0);
+    assert.equal(await page.locator('.hero-tile.rentable').count(),2);
+    await page.clock.fastForward(61000);
+    assert.match(await page.locator('.hero-paint>b').innerText(),/剩 23:59/);
+    await shot('leased');
+    for(const id of [4,5]){
+      await page.locator('.hero-tile').nth(id).tap();
+      assert.equal(await btn('hero-play').count(),0);
+      await act('hero-rent');await btn('hero-play').waitFor();
+      const rentals=(await state()).prefs.journey.rent;
+      assert.equal(rentals[3],until);
+      assert.ok(rentals[id]>=until+60000);
+      assert.equal(await page.locator('.hero-tile.rentable').count(),5-id);
+    }
+    await page.locator('.hero-tile').nth(3).tap();
+    assert.equal(await page.evaluate(()=>adsShown),4);
+    assert.equal((await state()).tickets.length,0);
+    console.log('PASS three independent ad rentals and preview/advert controls at six screen sizes');
     await act('hero-play');const original=(await state()).active;
     assert.equal(original.party[0],3);
     assert.equal(await btn('hero-quick').count(),0);
@@ -108,6 +149,8 @@ const path=require('node:path'),assert=require('node:assert/strict');
     assert.equal((await state()).prefs.castGuideSeen[3],true);
     await page.clock.setFixedTime(new Date(until+200));
     await page.reload();await act('hero-hall');await btn('hero-rent').waitFor();
+    assert.equal(await page.locator('.hero-tile.rentable').count(),1);
+    assert.equal(await page.evaluate(()=>adsShown),0);
     await act('close');await act('resume');assert.equal((await state()).active.party[0],3);
     assert.deepEqual(errors,[]);
     console.log('PASS early close, 24-hour unlock, rewind, independent board, rematch, expiry and resume');
