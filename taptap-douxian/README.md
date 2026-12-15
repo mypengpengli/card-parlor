@@ -4,11 +4,13 @@
 
 ## 当前版本
 
-v1.1.1 已同步小红书版的首次施法引导。每位角色首次可施法时顶部高亮两次，手牌上方增加换牌快捷按钮。老陆自动护体，玄月在本轮结算时提示回溯。关闭动效后保留静态提示。
+v1.1.2 已启用 TapTap 横屏激励视频。首次体验累计前台满 60 秒且已打完一局后，再打开结算或角色页才有视频入口。切到后台会暂停计时。旧版已有完整战绩的玩家视为回访。玩家可以一直免费开新局。
 
-点首页人物可直接选择角色。阿岚、老陆、青禾常驻，玄月、灵狐、奕星可查看技能。正式广告开通前，本地候选包隐藏视频入口。运行 `npm run materials` 后，在浏览器里打开 `reports/rematch.html`，在地址末尾加上 `#roles` 并刷新，即可测试完整观看、提前退出和角色施法，模拟数据刷新后重置。游戏包内不含模拟接口。
+每位角色首次可施法时顶部高亮两次，手牌上方增加换牌快捷按钮。老陆自动护体，玄月在本轮结算时提示回溯。关闭动效后保留静态提示。
 
-激励视频启用后，角色页完整看完一次解锁选中角色 24 小时。到期后仍能继续未完成的对局或用券重打原局。解锁和再战券均由本机存档记录，不跨设备。结算页的视频奖励仍是单张再战券。自测运行 `npm run test:roles`。
+点首页人物可直接选择角色。阿岚、老陆、青禾常驻，玄月、灵狐、奕星可查看技能。首次体验期间可预览这三位角色的仙法。运行 `npm run materials` 后，在浏览器里打开 `reports/rematch.html`，在地址末尾加上 `#roles` 并刷新，即可测试完整观看、提前退出和角色施法，模拟数据刷新后重置。游戏包内不含模拟接口。
+
+角色页完整看完一次广告可解锁选中角色 24 小时。到期后仍能继续未完成的对局或用券重打原局。解锁和再战券均由本机存档记录，不跨设备。结算页的视频奖励仍是单张再战券。自测运行 `npm run test:roles`。
 
 在 Windows 上双击 `Preview.cmd` 可直接试玩源码。`TapTap-QR.cmd` 从本机环境变量 `TAPTAP_DEV_ID` 和 `TAPTAP_APP_ID` 读取编号，缺少编号时在终端提示输入。生成测试二维码前，请先登录有权限的账号并核对厂商和游戏编号。项目内的标识符用于客户端调用，不能代替后台登录。
 
@@ -32,7 +34,7 @@ npm run materials
 ```
 
 - `npm run check` 重建 ZIP，逐文件解包比对，检查相对路径和平台隔离。随后运行规则、宿主模拟、浏览器操作和官方 H5 静态检查。官方检查对纯静态目录的 package.json 和嵌套构建目录有提示，上传入口明确指定 ZIP。
-- `npm run materials` 在已构建的游戏中重演对局，截取四张横图，验证图标、横幅和截图规格，复制至同级 `submission/斗仙牌-TapTap-v1.1.1/`，同时生成本机再战演示页。保留现有商店截图时可用 `npm run materials -- --reuse-screenshots`。该命令只整理本地文件。这里保存了 [图标提示词](materials/icon-prompt.md) 和 [横幅提示词](materials/banner-prompt.md)。
+- `npm run materials` 在已构建的游戏中重演对局，截取四张横图，验证图标、横幅和截图规格，复制至同级 `submission/斗仙牌-TapTap-v1.1.2/`，同时生成本机再战演示页。保留现有商店截图时可用 `npm run materials -- --reuse-screenshots`。该命令只整理本地文件。这里保存了 [图标提示词](materials/icon-prompt.md) 和 [横幅提示词](materials/banner-prompt.md)。
 - 在仓库根目录运行 `npm run build` 后执行 `npm run test:ui`，可同时回归两个版本。
 - 真机扫码仍需账号、实际 H5 包版本和 TapTap 客户端。浏览器模拟不能验证宿主鉴权、广告填充、震动强度、系统音量和真实结算。
 
@@ -68,8 +70,8 @@ npm run tap -- draft-qr DEV APP
 
 ## 广告、排行榜与运营
 
-- 初始包关闭广告。个人开发者可在「商店 → 小游戏广告」按[IAA 指引](https://developer.taptap.cn/minigameapidoc/quick-start/monetization/IAA-game/)申请。部分查询要求先绑定有效主包。本人完成开通、协议和财务确认后，运行 `npm run tap -- enable-ads DEV APP`。脚本只在广告可用、横屏且位置信息明确时修改本地配置。重新执行检查、生成资料、预览、上传并真机验证。
-- H5 通过 `tap.createRewardedVideoAd({orientation:'landscape'})` 获取激励视频，无需在客户端填写 adUnitId。每局结束后可以自愿观看。完整看完发 1 张绑定本局的再战券，提前关闭或播放失败不发券。可立即用券，也可从小馆的券包中使用。券和未完成对局写入同一份本机存档，清除站点数据将清除这些记录。
+- 当前客户端已启用激励视频。普通浏览器不请求真实广告。Fork 到其他游戏时，先在 `src/tap-config.js` 关闭广告并更换榜单标识。根据[官方广告流程](https://developer.taptap.cn/minigameapidoc/tap-operation/operation/monetization-operation/IAA/ads-guides/)开通自己的 H5 广告后，可执行 `npm run tap -- enable-ads DEV APP` 核对横屏广告位。模拟测试避免反复点击正式广告。
+- H5 通过 `tap.createRewardedVideoAd({orientation:'landscape'})` 获取激励视频，无需在客户端填写 adUnitId。符合[首次体验条件](https://developer.taptap.cn/minigameapidoc/tap-operation/operation-standards/minigame-ad-policy/)后，在结算页可自愿观看。完整看完发 1 张绑定本局的再战券，提前关闭或播放失败不发券。可立即用券，也可从小馆的券包中使用。券和未完成对局写入同一份本机存档，清除站点数据将清除这些记录。
 - 再战沿用原始牌序与原难度，重新打满四轮后单独记一次成绩。原成绩保留。胜率、累计积分、单局最高分和连续五局均分均包含再战。战绩保留最近 60 局，最近 8 局可以换牌复盘。复盘只试算分差。
 - 原项目已配置四个榜单，Fork 后请在 `src/tap-config.js` 替换成自己的榜单配置，客户端使用各自的 leaderboardOpenId。经典与仙法各有单局和均分榜，同一模式的对局才会一起计算均分。四榜采用数值降序、永久保留个人最高成绩，展示前 100 名。玩家主动提交本局积分，满五局时同时提交最新五局的平均分。平台[只接收整数](https://developer.taptap.cn/minigameapidoc/dev/api/open-api/leaderboard/LeaderboardManager.submitScores/)，均分取整后提交。本机榜保留原均分。分享模板审核通过后再填写 `shareTemplate`。
 - `npm run tap -- stats DEV APP` 查询商店概览。小游戏新增、活跃、留存、启动转化、时长见「商店 → 小游戏管理 → [数据分析](https://developer.taptap.cn/minigameapidoc/tap-operation/operation/basic-operation/operation-dashboard/)」。无数据项不能当成零。广告收益以平台报表为准。

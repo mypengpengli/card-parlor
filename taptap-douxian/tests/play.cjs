@@ -17,6 +17,7 @@ async function run(){
       page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
       page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
       if(mock){
+        await page.clock.install();
         await require('./mock-config.cjs')(page,{version:'test',ads:true,analytics:true,boards:{single:'one',average:'five'},shareTemplate:'test'});
         await page.addInitScript(()=>{
           const hooks={hide:[],show:[]};
@@ -237,7 +238,13 @@ async function run(){
     await act('settings');await act('analytics');await snap('settings');
     assert.ok(await page.locator('.modal').evaluate(el=>el.scrollHeight<=el.clientHeight+1),'settings clipped');
     await act('close');
-    await act('hero-fan');await snap('mobile-roster');await act('close');
+    await page.clock.fastForward(61000);
+    await act('hero-fan');await snap('mobile-roster');
+    await page.locator('.hero-tile').nth(3).tap();
+    assert.equal(await has('hero-rent'),0,'time alone cannot open an ad before finishing a match');
+    assert.equal(await has('hero-preview'),1);
+    assert.equal(await page.evaluate(()=>ads.length),0);
+    await act('close');
     await playMatch(true);await page.close();
     await create({width:390,height:844});
     await inside('intro-realm');await act('intro-realm');await act('start');await inside('commit');await snap('portrait');

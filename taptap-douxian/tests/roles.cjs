@@ -10,12 +10,30 @@ const path=require('node:path'),assert=require('node:assert/strict');
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.setDefaultTimeout(4000);
-    await require('./mock-config.cjs')(page,{ads:true,boards:{single:'plain'},magicBoards:{single:'skills',average:'five'}});
+    // Exercise the actual release configuration. Only the native bridge is simulated.
+    await page.clock.install();
     await page.addInitScript(()=>{
-      window.adsShown=0;window.sent=[];
+      window.adsShown=0;window.sent=[];window.adOpts=[];
+      const listeners={Load:new Set(),Close:new Set(),Error:new Set()};
+      const singleton={
+        load(){listeners.Load.forEach(f=>f());return Promise.resolve();},
+        show(){
+          window.adsShown++;
+          const callbacks=[...listeners.Close];
+          if(callbacks.length!==1)throw Error('Duplicate ad handlers');
+          callbacks.forEach(f=>f({isEnded:window.adsShown>1}));
+          callbacks.forEach(f=>f({isEnded:true}));
+          return Promise.resolve();
+        }
+      };
+      for(const type of Object.keys(listeners)){
+        singleton['on'+type]=fn=>listeners[type].add(fn);
+        singleton['off'+type]=fn=>listeners[type].delete(fn);
+      }
+      window.adHandlers=()=>Object.values(listeners).map(s=>s.size);
       window.tap={
-        createRewardedVideoAd(){return {onLoad(){},onClose(f){this.finish=f;},onError(){},load(){return Promise.resolve();},
-          show(){window.adsShown++;this.finish({isEnded:window.adsShown>1});return Promise.resolve();}}},
+        onHide(fn){window.goBackground=fn;},onShow(fn){window.goForeground=fn;},
+        createRewardedVideoAd(opts){window.adOpts.push(opts);return singleton;},
         getLeaderboardManager(){return {submitScores({scores,callback}){
           window.sent.push(scores.map(row=>row.leaderboardId));
           callback.onSuccess({results:scores.map(row=>({leaderboardId:row.leaderboardId,scoreResult:{rawScore:row.score}}))});
@@ -26,18 +44,44 @@ const path=require('node:path'),assert=require('node:assert/strict');
     const btn=k=>page.locator('[data-action="'+k+'"]:visible').first();
     const act=k=>btn(k).tap();
     await page.goto('http://127.0.0.1:'+server.address().port+'/douxian/');
+    const config=await page.evaluate(()=>window.DouxianConfig);
+    assert.equal(config.ads,true);
+    assert.equal(config.version,require('../package.json').version);
+    const commit=async()=>{await act('auto-arrange');await act('commit');await act('skip-reveal');await btn('next-round').waitFor();};
     await act('hero-hall');await page.locator('.hero-tile').nth(3).tap();
+    assert.equal(await btn('hero-rent').count(),0);
+    await act('hero-preview');await act('close');
+    await page.evaluate(()=>goBackground());
+    await page.clock.fastForward(65000);
+    await page.evaluate(()=>goForeground());
+    await act('intro-realm');await act('start');
+    for(let i=0;i<4;i++){
+      if(await btn('discard').count())await act('discard');
+      await commit();await act('next-round');
+    }
+    await btn('again').waitFor();
+    assert.equal(await btn('tap-ad').count(),0);
+    assert.ok((await state()).introMs<60000);
+    await act('finish-home');await page.reload();
+    await act('hero-hall');await page.locator('.hero-tile').nth(3).tap();
+    assert.equal(await btn('hero-rent').count(),0);
+    assert.deepEqual(await page.evaluate(()=>adOpts),[]);
+    await act('close');await page.clock.fastForward(61000);
+    console.log('PASS first match, foreground time, background pause and persisted ad protection');
+    await act('hero-hall');await page.locator('.hero-tile').nth(3).tap();
+    assert.equal(await page.evaluate(()=>adsShown),0);
     await act('hero-rent');await btn('hero-rent').waitFor();
     assert.equal((await state()).prefs.journey?.rent?.[3],undefined);
     const t=await page.evaluate(()=>Date.now());await act('hero-rent');await btn('hero-play').waitFor();
     const until=(await state()).prefs.journey.rent[3];
+    assert.deepEqual(await page.evaluate(()=>adHandlers()),[0,0,0]);
+    assert.deepEqual(await page.evaluate(()=>adOpts),[{orientation:'landscape'},{orientation:'landscape'}]);
     assert(until>=t+86400000&&until<t+86410000);
     await act('hero-play');const original=(await state()).active;
     assert.equal(original.party[0],3);
     assert.equal(await btn('hero-quick').count(),0);
     assert.equal(await btn('hero-rewind').count(),0);
     assert.match(await page.locator('.hero-trigger').textContent(),/结算时可用/);
-    const commit=async()=>{await act('auto-arrange');await act('commit');await act('skip-reveal');await btn('next-round').waitFor();};
     await commit();const before=(await state()).active;
     assert.equal(await page.locator('.cast-finger').count(),0);
     assert.match(await btn('hero-rewind').textContent(),/回溯本轮/);
@@ -50,9 +94,13 @@ const path=require('node:path'),assert=require('node:assert/strict');
       if(await btn('discard').count())await act('discard');
       await commit();await act('next-round');
     }
-    await act('publish-score');assert.deepEqual(await page.evaluate(()=>sent),[['skills']]);
-    await page.evaluate(()=>window.adsShown=1);
+    await act('publish-score');assert.deepEqual(await page.evaluate(()=>sent),[[config.magicBoards.single]]);
+    assert.equal(await page.evaluate(()=>adsShown),0);
+    await act('tap-ad');await btn('tap-ad').waitFor();
+    assert.equal((await state()).tickets.length,0);
     await act('tap-ad');await btn('use-ticket').waitFor();
+    assert.equal((await state()).tickets.length,1);
+    assert.deepEqual(await page.evaluate(()=>adHandlers()),[0,0,0]);
     await act('use-ticket');const replay=(await state()).active;
     assert.equal(replay.seed,original.seed);
     assert.deepEqual(replay.party,original.party);

@@ -18,10 +18,17 @@
   if(active&&active.phase==='over')active=null;
   if(active&&active.mode==='realm')active.results.forEach(r=>{if(!r.multiplier)r.multiplier=1;});
   const host = window.ParlorPlatform;
+  // Count only foreground time. A completed match in a pre-ad save marks a returning player.
+  const introLimit=60000;
+  let introMs=Number.isFinite(saved?.introMs)?Math.max(0,saved.introMs):history.length?introLimit:0;
+  let visibleFrom=document.hidden?null:performance.now();
+  const foregroundMs=()=>Math.min(introLimit,introMs+(visibleFrom===null?0:Math.max(0,performance.now()-visibleFrom)));
+  const supportsAds=()=>window.DouxianConfig.ads&&typeof window.tap?.createRewardedVideoAd==='function'&&!store.notice();
+  const canOfferVideo=()=>supportsAds()&&visibleFrom!==null&&!document.hidden&&history.length>0&&foregroundMs()>=introLimit;
   // Tickets reference the finished match. Several matches may share one shuffled deck.
   const tickets=saved?.tickets||[];
   function persist(){
-    return store.save({v:1,prefs,history,active:active?.phase==='over'?null:active,sessionDifficulty,tickets});
+    return store.save({v:1,prefs,history,active:active?.phase==='over'?null:active,sessionDifficulty,tickets,introMs:foregroundMs()});
   }
   const track=(name,data)=>host.track(name,data,prefs.analytics===true);
   function analyticsControl(){
@@ -227,16 +234,19 @@
   }
   function showOffer(){
     const slot=document.getElementById('ad-slot');
-    if(!slot||store.notice()||!active?.recorded)return;
+    if(!slot||!canOfferVideo()||!active?.recorded)return;
+    // Reserve the button before loading so the free game controls never jump under a tap.
+    slot.innerHTML=button('tap-ad','<b>广告</b> 看完领 1 张再战券 · 原牌重打','ad-button',true);
+    const offer=slot.firstElementChild;
     host.prepareAd().then(ok=>{
-      if(ok&&slot.isConnected&&!store.notice()){
-        slot.innerHTML=button('tap-ad','<b>广告</b> 看完领 1 张再战券 · 原牌重打','ad-button');
-      }
+      if(!slot.isConnected)return;
+      if(ok&&!store.notice())offer.disabled=false;
+      else offer.textContent='视频暂不可用 · 可免费开新局';
     });
   }
   async function watchVideo(el){
     const game=active;
-    if(modalKind!=='finish'||game?.phase!=='over'||!game.recorded||tickets.some(t=>t.source===game.id)||busy||!persist())return;
+    if(!canOfferVideo()||modalKind!=='finish'||game?.phase!=='over'||!game.recorded||tickets.some(t=>t.source===game.id)||busy||!persist())return;
     busy=true;el.disabled=true;ParlorVoice.stop();ParlorSound.stop();
     track('video_request',{});
     try{
@@ -251,20 +261,20 @@
       if(modalKind==='finish')finish(true);
     }
   }
-  function canLease(){
-    return window.DouxianConfig.ads&&typeof window.tap?.createRewardedVideoAd==='function'&&!store.notice();
-  }
   function lockText(){
-    return canLease()?'完整观看一次视频，本机解锁该角色 24 小时':'角色暂未开放，可先预览仙法';
+    if(!supportsAds())return '角色暂未开放，可先预览仙法';
+    if(!history.length)return '先免费打完一局，试试三位常驻角色';
+    return canOfferVideo()?'完整观看一次视频广告，本机解锁该角色 24 小时':'初入三界，先预览仙法，稍后再来解锁';
   }
   function unlockButton(id,waiting){
-    return canLease()?button('hero-rent',waiting?'正在准备…':'看广告解锁 24 小时','primary',waiting):button('hero-preview','预览仙法','secondary');
+    return canOfferVideo()?button('hero-rent',waiting?'正在准备…':'看广告解锁 24 小时','primary',waiting):button('hero-preview','预览仙法','secondary');
   }
   async function lease(id){
-    if(!canLease()||!H.valid(id)||H.unlock(id,prefs,false)||busy||modalKind!=='roster'||!persist())return;
+    if(!canOfferVideo()||!H.valid(id)||H.unlock(id,prefs,false)||busy||modalKind!=='roster'||!persist())return;
     busy=true;
     try{
-      if(!await host.prepareAd()){toast('视频暂不可用，请稍后再试');return;}
+      if(!await host.prepareAd()||!canOfferVideo()||modalKind!=='roster'){toast('视频暂不可用，请稍后再试');return;}
+      ParlorVoice.stop();ParlorSound.stop();
       const result=await host.showAd();
       if(result!=='complete'){toast(result==='early'?'视频未看完，角色尚未解锁':'视频暂不可用，请稍后再试');return;}
       const n=prefs.journey||(prefs.journey={});
@@ -619,7 +629,7 @@
       hand.addEventListener('pointerdown',()=>hand.classList.remove('deal-in'),{once:true,passive:true});
     }
   }
-  let background=false,hostHidden=false;
+  let background=document.hidden,hostHidden=false;
   function schedule() {
     clearTimeout(timer);
     if (view !== "game" || !active || modalKind || document.hidden || background || busy) return;
@@ -1155,6 +1165,7 @@
     if(background===hidden)return;
     background=hidden;
     if (hidden) {
+      introMs=foregroundMs();visibleFrom=null;
       gesture=null;
       saveBeat();
       stopTimers();
@@ -1163,6 +1174,7 @@
       window.ParlorVoice.stop();
       window.ParlorFX.stop();
     } else {
+      visibleFrom=performance.now();
       if (view === "game" && (active == null ? void 0 : active.phase) === "result" && !modalKind) {
         render();
       } else {

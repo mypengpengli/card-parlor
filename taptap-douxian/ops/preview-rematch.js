@@ -5,7 +5,7 @@
   window.DouxianConfig={version:'demo',ads:true,analytics:false,boards:{},shareTemplate:''};
   window.ParlorSave={
     load(){
-      if(location.hash==='#roles')return {v:1,history:[],active:null,prefs:{favorite:3},sessionDifficulty:1};
+      if(location.hash==='#roles')return {v:1,introMs:60000,history:[{mode:'realm',id:0,score:0,win:false,time:Date.now(),label:'演示局'}],active:null,prefs:{favorite:3},sessionDifficulty:1};
       const E=window.Parlor,active=E.newRealm(25);
       active.id=1;
       for(let round=1;round<=4;round++){
@@ -16,7 +16,7 @@
           E.discardRealm(active,[[],...[1,2,3].map(p=>E.aiDiscard(active,p))]);
         }
       }
-      return {v:1,history:[],active,prefs:{sound:false,voice:false},sessionDifficulty:1};
+      return {v:1,introMs:60000,history:[],active,prefs:{sound:false,voice:false},sessionDifficulty:1};
     },
     save:()=>true,notice:()=>'',onStatus(){}
   };

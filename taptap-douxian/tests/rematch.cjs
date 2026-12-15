@@ -65,6 +65,28 @@ async function main(){
     await page.screenshot({path:path.join(project,'reports','five-records.png'),animations:'disabled'});
     assert.deepEqual(errors,[]);
     console.log('PASS 5 matches including original and rematch',JSON.stringify({scores,total,mean,win,submitted:await page.evaluate(()=>window.submissions)}));
+    // Replay the saved fourth-round result with a slow, empty ad response.
+    await page.reload();
+    await page.evaluate(()=>{
+      window.tap.createRewardedVideoAd=()=>({
+        onLoad(){},onClose(){},onError(fn){window.noFill=fn;},
+        load(){},show(){throw Error('unexpected playback');}
+      });
+    });
+    await act('resume');await act('next-round');
+    await by('tap-ad').waitFor();
+    // Wait for the result panel's entrance animation before comparing hit areas.
+    await by('again').tap({trial:true});
+    const before=await by('again').boundingBox();
+    assert.equal(await by('tap-ad').isEnabled(),false);
+    await page.evaluate(()=>window.noFill({errCode:1004}));
+    assert.match(await by('tap-ad').innerText(),/暂不可用/);
+    assert.equal(await by('tap-ad').isEnabled(),false);
+    assert.deepEqual(await by('again').boundingBox(),before);
+    await act('again');await by('auto-arrange').waitFor();
+    assert.equal((await state()).tickets.length,0);
+    assert.deepEqual(errors,[]);
+    console.log('PASS no ad inventory, stable free-game button and no unearned tickets');
   }finally{await browser?.close();server.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
