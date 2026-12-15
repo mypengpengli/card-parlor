@@ -29,10 +29,9 @@
   function sigils(crest){
     return E.realmNames.map((name,i)=>'<span>'+crest(i)+name+'</span>').join('<i></i>');
   }
-  const fanCards=[39,43,47];
-  function fan(card){
+  function sigil(){
     return ring()+'<button class="moon-fan" type="button" data-action="hero-fan" aria-label="选择角色">'+
-      fanCards.map(id=>card(id)).join('')+'<span class="fan-hint">'+icon('star')+'点牌选将</span></button>';
+      '<img class="lotus-gem" src="./icon.svg" alt="" width="90" height="90"><span class="fan-hint">'+icon('star')+'选将</span></button>';
   }
   function promotion(crest){
     const path=E.realmNames.map((realm,z)=>{
@@ -139,5 +138,5 @@
       previous=key&&/^[a-z-]+$/.test(key)?key:null;
     },true);
   }
-  window.ParlorJade={icon,fan,cloud,entry,review,sigils,preview,handStatus,focus,restore,watch,guide,changeGuide};
+  window.ParlorJade={icon,sigil,cloud,entry,review,sigils,preview,handStatus,focus,restore,watch,guide,changeGuide};
 })();

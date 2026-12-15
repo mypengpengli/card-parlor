@@ -18,7 +18,7 @@
   function hideCaption(){clearTimer(captionTimer);captionTimer=null;caption.className='';caption.replaceChildren();}
   function stop(){token++;pending=null;current=null;for(const timer of timers)clearTimeout(timer);timers.clear();captionTimer=null;caption.className='';caption.replaceChildren();for(const node of nodes){try{node.stop();}catch{}try{node.disconnect();}catch{}}nodes.clear();window.ParlorSound?.duck(false);}
   function show(item,seat,name,duration){
-    const layout=document.querySelector('.dd-game')?'layout-dd':document.querySelector('.realm-game')?'layout-realm':'layout-lobby';
+    const layout=document.querySelector('.realm-game')?'layout-realm':'layout-lobby';
     caption.className='seat-'+seat+' '+layout+(document.querySelector('.duel-game')?' layout-reveal':'')+(document.querySelector('.finisher')?' layout-podium':'');
     const victory=document.querySelector('.victor-say');if(victory)victory.textContent=item.text;
     const who=document.createElement('strong'),text=document.createElement('span');who.textContent=name||'';text.textContent=item.text;caption.replaceChildren(who,text);const mine=token;requestAnimationFrame(()=>{if(mine===token&&enabled&&!document.hidden)caption.classList.add('show');});

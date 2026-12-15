@@ -12,84 +12,21 @@
   const prefs=Object.assign({sound:true,voice:true,haptics:true,spells:true,motion:!window.matchMedia('(prefers-reduced-motion: reduce)').matches,speed:1,difficulty:1},saved&&saved.prefs||{});
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');if(reducedMotion.matches)prefs.motion=false;
   let history=Array.isArray(saved&&saved.history)?saved.history.filter(x=>x?.mode==="realm").slice(0,60):[],active=saved&&saved.active||null,sessionDifficulty=saved&&Number.isInteger(saved.sessionDifficulty)?saved.sessionDifficulty:prefs.difficulty;
-  let view='lobby',selected=new Set(),realmSuggestedZone=null,timer=null,modalKind='',introMode='',revealCount=3,toastTimer,fxTimer,gesture=null,busy=false,flights=[];
+  let view='lobby',selected=new Set(),realmSuggestedZone=null,timer=null,modalKind='',revealCount=3,toastTimer,fxTimer,gesture=null,busy=false,flights=[];
   if(active&&(active.mode!=='realm'||!Array.isArray(active.hands)))active=null;
   if(active&&active.phase==='over')active=null;
   if(active&&active.mode==='realm')active.results.forEach(r=>{if(!r.multiplier)r.multiplier=1;});
-  let left=25,auto=false,clockTimer=null,lastTick=0,endingVoice=null;
-  let ddHistory=(saved?.ddHistory||saved?.history||[]).filter(x=>x?.mode==='dd').slice(0,60);
-  let ddSlot=saved?.dd|| (saved?.active?.mode==='dd'?saved.active:null),realmSlot=null;
-  if(ddSlot&&(ddSlot.phase==='over'||ddSlot.mode!=='dd'||ddSlot.hands?.length!==3))ddSlot=null;
+  // Keep legacy progress intact when older clients read this snapshot again.
+  const legacyGame=saved?.dd??(saved?.active?.mode==='dd'?saved.active:undefined);
+  const legacyRecords=saved?.ddHistory??saved?.history?.filter(x=>x?.mode==='dd');
   function persist(){
-    const dd=active?.mode==='dd';
-    if(dd)ddSlot=active;
-    return store.save({v:1,prefs,history,active:dd?realmSlot.game:active,
-      sessionDifficulty:dd?realmSlot.difficulty:sessionDifficulty,dd:ddSlot,ddHistory});
-
-  }
-  function openDD(resume){
-    stopTimers();
-    if(active?.mode!=='dd')realmSlot={game:active,difficulty:sessionDifficulty};
-    active=resume?ddSlot:E.newDD(Date.now()>>>0);
-    if(!resume)active.difficulty=prefs.difficulty;
-    sessionDifficulty=active.difficulty??prefs.difficulty;
-    left=25;auto=false;endingVoice=null;selected.clear();realmSuggestedZone=null;
-    view='game';overlay.innerHTML='';modalKind='';persist();render();if(!resume)sound('deal');
+    return store.save({v:1,prefs,history,active,sessionDifficulty,dd:legacyGame,ddHistory:legacyRecords});
   }
   function goHome(keep){
     stopTimers();ParlorVoice.stop();ParlorSound.stop();hideToast();
-    if(active?.mode==='dd'){
-      ddSlot=keep?active:null;
-      active=realmSlot.game;sessionDifficulty=realmSlot.difficulty;realmSlot=null;
-    }else if(!keep)active=null;
-    selected.clear();realmSuggestedZone=null;auto=false;view='lobby';persist();closeModal();render();
+    if(!keep)active=null;
+    selected.clear();realmSuggestedZone=null;view='lobby';persist();closeModal();render();
   }
-  function ddIntro(){
-    introMode='dd';
-    const choices=difficultyNames.map((n,i)=>button('difficulty',n,prefs.difficulty===i?'active':'',false,'data-value="'+i+'"')).join('');
-    modal('经典斗地主','<p>三人一桌 · 叫抢地主 · 加倍对局</p><div class="difficulty">'+choices+'</div><p>单独保存进度和战绩，不计入斗仙排行榜。</p>'+
-      (ddSlot?button('resume-dd','继续上局','primary wide'):'')+
-      button('start',ddSlot?'另开一局，替换上次斗地主进度':'入座开局',ddSlot?'secondary wide':'primary wide',false,'style="margin-top:12px"')+
-      button('intro-help','查看玩法','ghost wide'),'intro');
-  }
-  function ddFinish(quiet){
-    const s=active,win=(s.winner===s.landlord)===(s.landlord===0);
-    if(!s.recorded){
-      ddHistory.unshift({mode:'dd',id:s.seed,time:Date.now(),difficulty:sessionDifficulty,score:s.scores[0],win,label:win?'胜局':'惜败'});
-      ddHistory=ddHistory.slice(0,60);s.recorded=true;persist();
-    }
-    const rows=s.scores.map((score,p)=>'<div class="result-detail"><span>'+people[p]+' · '+ddRole(s,p)+'</span><b>'+signed(score)+'</b></div>').join('');
-    modal('斗地主结算','<div class="victory"><h2>'+(win?'这局赢了':'再接再厉')+'</h2><div class="result-number">'+signed(s.scores[0])+'</div></div>'+
-      '<p>叫抢 ×'+s.bidFactor+' · 炸弹 ×'+2**s.bombs+' · 春天 ×'+(s.spring?2:1)+'</p>'+rows+
-      '<div class="btnrow">'+button('finish-home','回小馆','secondary')+button('again','再来一局','primary')+'</div>'+
-      button('final-review','查看剩余手牌','ghost wide'),'finish');
-    if(quiet)return;
-    sound(win?'win':'deal');ParlorVoice.set(prefs.voice);
-    if(endingVoice)ParlorVoice.sequence(endingVoice.ids,endingVoice.p,people[endingVoice.p],.06);
-    else voice(s.winner,'win',.08);
-    endingVoice=null;
-  }
-  function cardVoiceKey(p,combo){const prefix=p===1||p===3?'f':'m',ranks={3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',10:'10',11:'j',12:'q',13:'k',14:'a',15:'2',16:'small_joker',17:'big_joker'};if(combo.type==='single')return prefix+'_single_'+ranks[combo.high];if(combo.type==='pair')return prefix+'_pair_'+ranks[combo.high];if(combo.type==='bomb')return prefix==='f'?'f_bomb':'m_combo_bomb';if(combo.type==='rocket')return prefix==='f'?'f_combo_rocket':'m_rocket';const type=combo.type.startsWith('plane')?'plane':combo.type;return prefix+'_combo_'+type;}
-  function announceCards(p,combo,finished=false){const cardId=cardVoiceKey(p,combo),ids=[cardId];if(!finished&&active.hands[p].length===1)ids.push(voiceKey(p,'one'));if(finished){endingVoice={p,ids:[cardId,voiceKey(p,'win')].filter(Boolean)};return;}window.ParlorVoice?.set(prefs.voice);window.ParlorVoice?.sequence(ids.filter(Boolean),p,people[p],.035);}
-  function hintMoves(hand,target){
-    const tier=m=>target?(m.type===target.type?0:m.type==='bomb'?1:m.type==='rocket'?2:3):(m.type==='bomb'?1:m.type==='rocket'?2:0);
-    const cardOrder=(a,b)=>{const ar=a.cards.map(E.rank).sort((x,y)=>x-y),br=b.cards.map(E.rank).sort((x,y)=>x-y);for(let i=0;i<Math.min(ar.length,br.length);i++)if(ar[i]!==br[i])return ar[i]-br[i];return ar.length-br.length;};
-    return E.moves(hand,target).slice().sort((a,b)=>tier(a)-tier(b)||a.n-b.n||a.high-b.high||cardOrder(a,b));
-  }
-  function ddRules(){return '<div class="rule-block"><h3>一副牌，三个人，两方阵营</h3><ol><li>每人 17 张牌，另留 3 张底牌。叫地主后，其他人可以抢地主；有人抢走时，最初叫牌者还有一次抢回机会。无人叫牌就重新发牌。</li><li>每次抢地主倍数 ×2。地主拿走底牌并先出牌。加倍阶段，各自选择是否 ×2。</li><li>跟牌需要同牌型、同张数且更大。炸弹可压普通牌，王炸最大。连续两家不出后，最后出牌者重新领出。</li><li>地主出完即地主胜；任何一名农民出完，两位农民共同获胜。</li></ol></div><div class="rule-block"><h3>出牌小抄</h3><p>大小王 ＞ 2 ＞ A ＞ K … ＞ 3。顺子、连对和飞机不能包含 2 或大小王。</p><table class="rule-table"><tr><th>牌型</th><th>示例</th></tr><tr><td>三带一 / 三带二</td><td>333＋4 / 333＋44</td></tr><tr><td>顺子</td><td>34567（至少 5 张）</td></tr><tr><td>连对</td><td>334455（至少 3 对）</td></tr><tr><td>飞机</td><td>333444，或带 56 / 5566</td></tr><tr><td>四带二 / 四带两对</td><td>3333＋45 / 3333＋4455</td></tr><tr><td>炸弹 / 王炸</td><td>四张同点 / 大小王</td></tr></table><p>本馆允许四带二中的两张牌为一对；飞机单翅允许对子作两张单牌，但翅膀不能使用机身点数。四带二不算炸弹。</p></div><div class="rule-block"><h3>每一分都有来处</h3><p>底分 10。地主与每位农民分别结算：10 × 叫抢倍数 × 炸弹倍数 × 春天倍数 × 地主加倍 × 该农民加倍。三人总分始终为零。<br>炸弹或王炸每次 ×2；地主获胜且农民一张未出，或农民获胜且地主只出过一次，为春天 / 反春，再 ×2。<br>每次轮到你有 25 秒；超时会自动出牌。点“托管”可交给牌友代打。可随时暂停回小馆。</p></div>';}
-  function ddMood(s,p){if(s.phase==='over')return (s.landlord===s.winner)===(s.landlord===p)?'proud':'surprised';return ['bomb','rocket','plane','plane1','plane2'].includes(s.last?.combo?.type)?s.last.player===p?'proud':'surprised':'';}
-  function seatPlay(s,p){const x=s.table[p];return !x?'':x.pass?'<div class="pass">不出</div>':'<div class="played-cards">'+cards(x.cards)+'</div><small>'+x.combo.label+'</small>';}
-  function ddRole(s,p){return s.landlord===null?'准备叫牌':s.landlord===p?'地主':'农民';}
-  function renderDD(){const s=active,playing=s.phase==='play',myTurn=s.turn===0,combo=E.classify([...selected],s.last&&s.last.combo),legal=playing&&myTurn&&!auto&&E.beats(combo,s.last&&s.last.combo);
-    const opponents=[2,1].map((p,i)=>'<div class="opponent '+(i?'right':'')+'">'+avatar(p,s.turn===p&&s.phase!=='over',ddMood(s,p))+'<div><strong>'+people[p]+' <small class="role '+(s.landlord===p?'':'farmer')+'">'+ddRole(s,p)+'</small></strong><small class="card-count"><b>'+s.hands[p].length+'</b> 张牌'+(s.doubles[p]===2?' · 加倍':'')+'</small></div></div>').join('');
-    let center='',actions='';
-    if(s.phase==='bid'){center='<div class="bid-status"><div class="eyebrow">A GOOD HAND STARTS HERE</div><h2>'+(s.finalBid?'最后一次抢地主':s.candidate===null?'谁来当地主？':people[s.candidate]+'暂为地主')+'</h2><p>'+s.bids.map((b,p)=>b?people[p]+' · '+b:'').filter(Boolean).join('　')+'</p></div>';actions=myTurn?button('bid-no',s.candidate===null?'不叫':'不抢','secondary')+button('bid-yes',s.candidate===null?'叫地主':'抢地主 ×2','primary'):'<span class="wait-label">'+people[s.turn]+'正在考虑…</span>';}
-    else if(s.phase==='redeal'){center='<div class="bid-status"><h2>这手都不叫</h2><p>把牌洗一洗，再来一手。</p></div>';actions=button('redeal','重新发牌','primary');}
-    else if(s.phase==='double'){center='<div class="bid-status"><h2>'+people[s.landlord]+'当地主</h2><p>底牌已亮，你是'+(s.landlord===0?'地主':'农民')+'。要不要加倍？</p></div>';actions=button('double-no','不加倍','secondary')+button('double-yes','加倍 ×2','primary');}
-    else {center='<div class="played-seats"><div class="played-seat">'+seatPlay(s,2)+'</div><div class="played-seat right">'+seatPlay(s,1)+'</div></div><div class="my-played">'+seatPlay(s,0)+'</div>';actions=myTurn&&!auto?button('pass','不出','ghost',!s.last)+button('hint','提示','secondary')+button('play','出牌'+(selected.size?' '+selected.size:''),'primary',!legal):'<span class="wait-label">'+(auto&&myTurn?'正在为你代打…':people[s.turn]+'正在出牌…')+'</span>';}
-    app.innerHTML='<section class="game dd-game">'+gameHeader('经典斗地主',difficultyNames[sessionDifficulty]+'牌友 · 经典洗牌')+'<div class="table-meta"><span>底分 10</span><div class="bottom-cards">'+(s.landlord===null?cards([null,null,null],true):cards(s.bottom,true))+'</div><span>当前 ×'+E.factor(s)+'</span></div><div class="opponents">'+opponents+'</div><div class="table-center"><div class="table-word">小馆</div>'+center+'</div><div class="turn-note">'+(s.phase==='play'||s.phase==='bid'?myTurn&&!auto?'<b id="countdown">'+left+'</b><span>'+(s.phase==='bid'?'轮到你叫牌':s.last?'轮到你 · 跟牌或不出':'你有出牌权')+'</span>':'<span>一手一手，慢慢来。</span>':s.phase==='double'?'<span>只影响本局积分</span>':'')+'</div><div class="actionbar" id="actions">'+actions+'</div>'+handHTML(s)+'</section>';
-  }
-  function doPlay(p,ids){rememberCards(ids,p===0?'.hand':'.avatar.a'+p);E.play(active,p,ids);if(ids.length){const c=E.classify(ids),big=['bomb','rocket','plane','plane1','plane2'].includes(c.type),kind=c.type.startsWith('plane')?'plane':c.type;sound(big?kind:'play');announceCards(p,c,active.hands[p].length===0);if(big)burst(c.label,c.type==='bomb'||c.type==='rocket'?'本局倍数 ×2':'连贯出击',kind);}else{sound('pass');voice(p,'pass');}}
   function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);}
   function signed(n){return (n>0?'+':'')+n.toLocaleString('zh-CN');}
   function button(action,text,cls='secondary',disabled=false,extra=''){return '<button type="button" class="'+cls+'" data-action="'+action+'" '+(disabled?'disabled ':'')+extra+'>'+text+'</button>';}
@@ -173,7 +110,7 @@
   function resultName(g){
     return g.party?'仙法斗仙 · '+H.characters[g.party[0]].name:g.day?new Date(g.day*86400000).toISOString().slice(5,10)+' 同局挑战':'经典斗仙';
   }
-  function resultText(){const placing=1+active.scores.filter(v=>v>active.scores[0]).length;return '我在斗仙牌「'+resultName(active)+'」拿到 '+signed(active.scores[0])+' 分，第 '+placing+' 名！'+(active.day?'同一手牌，你能超过我吗？':'来比比你的布阵！');}
+  function resultText(){const placing=1+active.scores.filter(v=>v>active.scores[0]).length;return '我在斗仙卡「'+resultName(active)+'」拿到 '+signed(active.scores[0])+' 分，第 '+placing+' 名！'+(active.day?'同一手牌，你能超过我吗？':'来比比你的布阵！');}
   function resultImage(){
     const g=active,c=document.createElement('canvas');c.width=960;c.height=640;
     const pen=c.getContext('2d'),grad=pen.createLinearGradient(0,0,960,600),id=g.party?.[0]??(g.day?3:0);
@@ -185,7 +122,7 @@
     const fade=pen.createLinearGradient(0,290,0,510);fade.addColorStop(0,'#0a1c2d00');fade.addColorStop(1,'#0a1c2d');pen.fillStyle=fade;pen.fillRect(0,290,960,360);
     pen.strokeStyle='#c8a76d';pen.lineWidth=2;pen.strokeRect(21,21,918,598);
     const line=(text,x,y,font,color)=>{pen.fillStyle=color;pen.font=font;pen.fillText(text,x,y);};
-    line('牌 局 小 馆    /    斗 仙 牌',62,84,'25px sans-serif','#a2d9d4');
+    line('斗 仙 卡    /    三 界 战 绩',62,84,'25px sans-serif','#a2d9d4');
     line(resultName(g),60,159,'bold 42px serif','#ffe5b1');
     line(signed(g.scores[0]),57,289,'bold 114px Georgia','#ffda87');
     line('四轮总分    ·    第 '+(1+g.scores.filter(x=>x>g.scores[0]).length)+' 名',62,346,'28px sans-serif','#f9edd5');
@@ -278,9 +215,12 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
   function beatLength(q){
     return (q.action?ParlorBattle.duration(q.action):ParlorFeel.duration(q))*(prefs.motion?(prefs.speed===1?1:.55):.25);
   }
-  function stopTimers(){beatClock=null;clearInterval(clockTimer);clockTimer=null;clearTimeout(timer);clearTimeout(impactTimer);timer=null;}
-  function topbar(){return '<header class="topbar"><button class="brand" data-action="lobby"><span class="seal">牌<br>馆</span><span><strong>牌局小馆</strong></span></button>'+button('settings',Jade.icon('settings'),'iconbtn',false,'aria-label="设置"')+'</header>';}
-  function nav(){return '<nav class="nav" aria-label="主导航">'+[['lobby','home','小馆'],['records','scroll','战绩'],['rules','book','玩法']].map(([a,i,t])=>button(a,Jade.icon(i)+t,view===a?'active':'')).join('')+'</nav>';}
+  function stopTimers(){beatClock=null;clearTimeout(timer);clearTimeout(impactTimer);timer=null;}
+  function topbar(){
+    const home=view==='lobby'?'':button('lobby','<span class="seal">三<br>界</span><strong>斗仙卡</strong>','brand',false,'aria-label="返回大厅"');
+    return '<header class="topbar">'+home+button('settings',Jade.icon('settings'),'iconbtn',false,'aria-label="设置"')+'</header>';
+  }
+  function nav(){return '<nav class="nav" aria-label="主导航">'+[['lobby','home','大厅'],['records','scroll','战绩'],['rules','book','玩法']].map(([a,i,t])=>button(a,Jade.icon(i)+t,view===a?'active':'')).join('')+'</nav>';}
   const rank=window.ParlorRank;
   let board=1,period='week',rankView=0;
   function rankEntry(){
@@ -340,32 +280,31 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
   const roster=window.ParlorRoster.create({prefs,app,button,card,modal,closeModal,toast,persist,sound,haptic,render,afterAction,signed,difficultyNames,get:()=>active,history:()=>history,difficulty:()=>sessionDifficulty,kind:()=>modalKind,social:true,launch:opts=>start(opts)});
   function renderLobby(){
     app.innerHTML='<section class="shrine">'+topbar()+
-      '<div class="shrine-body"><div class="shrine-copy"><div class="inscription">'+Jade.sigils(crest)+'</div><h1>斗仙牌</h1><p>'+Jade.cloud()+'四人布阵　以牌御法'+Jade.cloud()+'</p>'+
+      '<div class="shrine-body"><div class="shrine-copy"><div class="inscription">'+Jade.sigils(crest)+'</div><h1>斗仙卡</h1><p>'+Jade.cloud()+'四人布阵　逐界飞升'+Jade.cloud()+'</p>'+
       roster.lobby(active)+
-      '</div><div class="mandala">'+Jade.fan(card)+
+      '</div><div class="mandala">'+Jade.sigil()+
       people.map((p,i)=>button(i?'hero-pick':'hero-fan','<i></i><span>'+p+'</span>','wuxia wuxia-'+i,false,'data-value="'+(i-1)+'" aria-label="'+(i?'查看'+p:'选择角色')+'"')).join('')+'</div></div>'+
-      '<footer>'+button('hero-hall',Jade.icon('star')+'角色','')+button('rules',Jade.icon('book')+'玩法','')+button('records',Jade.icon('scroll')+'战绩','')+rankEntry()+button('intro-dd','♠ 斗地主','dd-entry'+(ddSlot?' saved':''),false,'aria-label="斗地主"')+'</footer>'+
+      '<footer>'+button('hero-hall',Jade.icon('star')+'角色','')+button('rules',Jade.icon('book')+'玩法','')+button('records',Jade.icon('scroll')+'战绩','')+rankEntry()+'</footer>'+
       '<div class="save-note" role="status">'+esc(store.notice())+'</div></section>';
   }
-  function renderRecords(dd=false){const entries=dd?ddHistory:history;const win=entries.filter(x=>x.win).length;
-    app.innerHTML='<section class="lobby">'+topbar()+'<div class="page"><h1>牌桌上的小记</h1><div class="tabrow">'+button('realm-records','斗仙牌',dd?'':'active')+button('dd-records','斗地主',dd?'active':'')+'</div><div class="stats"><div class="stat"><strong>'+entries.length+'</strong><small>最近对局</small></div><div class="stat"><strong>'+(entries.length?Math.round(win/entries.length*100):0)+'<small>%</small></strong><small>胜局占比</small></div><div class="stat"><strong>'+signed(entries.reduce((a,b)=>a+b.score,0))+'</strong><small>累计积分</small></div></div><p>'+(dd?'显示最近 60 局。':'保留最近 60 局成绩，新版最近 8 局可换牌复盘。')+'</p>'+(!entries.length?'<div class="empty">♧<br>茶已经泡好，<br>来打一局，留下第一笔。</div>':entries.map((x,i)=>'<div class="record"><div>'+(dd?'斗地主':'斗仙牌')+' · '+esc(x.label)+'<p>'+new Date(x.time).toLocaleDateString('zh-CN')+' · '+difficultyNames[x.difficulty]+'牌友</p></div><strong class="'+(x.score>=0?'score-pos':'score-neg')+'">'+signed(x.score)+'</strong>'+(!dd&&x.rounds?.length?button('study-history','换牌复盘','record-study',false,'data-index="'+i+'"'):'')+'</div>').join(''))+'</div>'+nav()+'</section>';
+  function renderRecords(){const entries=history,win=history.filter(x=>x.win).length;
+    app.innerHTML='<section class="lobby">'+topbar()+'<div class="page"><h1>三界战绩</h1><div class="stats"><div class="stat"><strong>'+entries.length+'</strong><small>最近对局</small></div><div class="stat"><strong>'+(entries.length?Math.round(win/entries.length*100):0)+'<small>%</small></strong><small>胜局占比</small></div><div class="stat"><strong>'+signed(entries.reduce((a,b)=>a+b.score,0))+'</strong><small>累计积分</small></div></div><p>保留最近 60 局成绩，最近 8 局可换牌复盘。</p>'+(!entries.length?'<div class="empty">还没有战绩，去三界试试身手吧。</div>':entries.map((x,i)=>'<div class="record"><div>斗仙卡 · '+esc(x.label)+'<p>'+new Date(x.time).toLocaleDateString('zh-CN')+' · '+difficultyNames[x.difficulty]+'牌友</p></div><strong class="'+(x.score>=0?'score-pos':'score-neg')+'">'+signed(x.score)+'</strong>'+(x.rounds?.length?button('study-history','换牌复盘','record-study',false,'data-index="'+i+'"'):'')+'</div>').join(''))+'</div>'+nav()+'</section>';
   }
   function realmRules(){return Jade.guide(crest,button);}
   function rulesHTML(){return realmRules();}
   function renderRules(){app.innerHTML='<section class="lobby">'+topbar()+'<div class="page"><h1>这桌怎么玩</h1><p>点空位看建议，再点一次就能放牌。</p>'+rulesHTML()+'</div>'+nav()+'</section>';}
   function modal(title,body,kind){saveBeat();stopTimers();window.ParlorSound.stop();window.ParlorVoice?.stop();window.ParlorFX?.stop();if(kind==='settings')body=socialControls(false)+'<div class="settings-row"><span>仙法演出<small>牌型专属特效 · 可单独关闭对比</small></span>'+button('spells',prefs.spells?'开':'关','toggle '+(prefs.spells?'on':''))+'</div><div class="settings-row"><span>触感反馈<small>落牌轻振，锁阵和高分加重</small></span>'+button('haptics',prefs.haptics?'开':'关','toggle '+(prefs.haptics?'on':''))+'</div>'+body;app.classList.add('scene-paused');modalKind=kind;overlay.innerHTML='<div class="shade"><section class="modal" data-pane="'+kind+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="modal-head"><h2>'+title+'</h2>'+button('close','×','iconbtn',false,'aria-label="关闭弹窗"')+'</div>'+body+'</section></div>';Jade.focus(overlay.querySelector(kind==='intro'?'[data-action=start]':kind==='finish'?'[data-action=again]':'button'));}
   function closeModal(){Jade.restore(app);overlay.innerHTML='';modalKind='';app.classList.remove('scene-paused');window.ParlorFX?.stop();}
-  function intro(mode){if(mode==='dd'){ddIntro();return;}introMode='realm';modal('斗仙牌',Jade.entry(crest,button,difficultyNames,prefs.difficulty,!!active),'intro');}
-  function settings(){modal('小馆设置','<div class="settings-row"><span>牌桌音效<small>洗牌、落牌与胜负提示</small></span>'+button('sound',prefs.sound?'开':'关','toggle '+(prefs.sound?'on':''))+'</div><div class="settings-row"><span>角色语音<small>仙法喊招、报牌与胜局</small></span>'+button('voice',prefs.voice?'开':'关','toggle '+(prefs.voice?'on':''))+'</div><div class="settings-row"><span>牌桌动效<small>关闭后使用轻量提示</small></span>'+button('motion',prefs.motion?'开':'关','toggle '+(prefs.motion?'on':''))+'</div><div class="settings-row"><span>对局节奏<small>调整出牌与仙法演出时长</small></span>'+button('speed',prefs.speed===1?'悠闲':'利落','toggle')+'</div><p class="pause-note">'+esc(store.notice()||'进度和战绩保存在当前设备。')+' '+(ParlorPlatform.version()?'关注作者可点右上角「···」里的「关注」。':'')+'</p>'+button('close','知道了','primary wide'),'settings');}
+  function intro(){modal('斗仙卡',Jade.entry(crest,button,difficultyNames,prefs.difficulty,!!active),'intro');}
+  function settings(){modal('大厅设置','<div class="settings-row"><span>牌桌音效<small>洗牌、落牌与胜负提示</small></span>'+button('sound',prefs.sound?'开':'关','toggle '+(prefs.sound?'on':''))+'</div><div class="settings-row"><span>角色语音<small>仙法喊招、报牌与胜局</small></span>'+button('voice',prefs.voice?'开':'关','toggle '+(prefs.voice?'on':''))+'</div><div class="settings-row"><span>牌桌动效<small>关闭后使用轻量提示</small></span>'+button('motion',prefs.motion?'开':'关','toggle '+(prefs.motion?'on':''))+'</div><div class="settings-row"><span>对局节奏<small>调整出牌与仙法演出时长</small></span>'+button('speed',prefs.speed===1?'悠闲':'利落','toggle')+'</div><p class="pause-note">'+esc(store.notice()||'进度和战绩保存在当前设备。')+' '+(ParlorPlatform.version()?'关注作者可点右上角「···」里的「关注」。':'')+'</p>'+button('close','知道了','primary wide'),'settings');}
   function avatar(p,turn=false,mood=''){if(view==='game'&&active?.party)return roster.avatar(active.party[p]);return '<div class="avatar pixel-avatar a'+p+(turn?' turn':'')+'" data-mood="'+(mood||'neutral')+'" role="img" aria-label="'+people[p]+'的头像'+(turn?'，当前出牌':'')+(mood==='proud'?'，得意':mood==='surprised'?'，惊讶':'')+'"><img src="./portrait-'+['you','alan','laolu','qinghe'][p]+(mood?'-'+mood:'')+'.webp" alt="" width="96" height="96" draggable="false"></div>';}
-  function gameHeader(title,subtitle){return '<header class="game-header">'+button('leave','‹','iconbtn',false,'aria-label="暂停或返回小馆"')+'<div class="game-title"><strong>'+title+'</strong><small>'+subtitle+'</small></div><div class="game-tools">'+button('game-log',Jade.icon('scroll'),'iconbtn',false,'aria-label="对局记录"')+button('game-help','?','iconbtn',false,'aria-label="玩法规则"')+button('settings',Jade.icon('settings'),'iconbtn',false,'aria-label="设置"')+'</div></header>';}
+  function gameHeader(title,subtitle){return '<header class="game-header">'+button('leave','‹','iconbtn',false,'aria-label="暂停或返回大厅"')+'<div class="game-title"><strong>'+title+'</strong><small>'+subtitle+'</small></div><div class="game-tools">'+button('game-log',Jade.icon('scroll'),'iconbtn',false,'aria-label="对局记录"')+button('game-help','?','iconbtn',false,'aria-label="玩法规则"')+button('settings',Jade.icon('settings'),'iconbtn',false,'aria-label="设置"')+'</div></header>';}
   function render(){
     people.splice(0,4,...(view==='game'&&active?.party?['你',...active.party.slice(1).map(i=>H.characters[i].name)]:['你','阿岚','老陆','青禾']));
     stopTimers();
     app.classList.toggle('scene-paused',!!modalKind||!!(active?.mode==='realm'&&active.phase==='result'&&active.presentationPaused));
     document.getElementById('shell').classList.toggle('no-motion',!prefs.motion);
     if(view==='game'&&active){
-      if(active.mode==='dd'){renderDD();schedule();return;}
       const previousWorld=app.querySelector('.realm-game')?.dataset.world;
       renderRealm();
       roster.decorate(active);
@@ -392,8 +331,8 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
   }
   function handHTML(s){
     const hand=s.hands[0],rows=[hand];
-    const enabled=s.mode==='realm'&&['arrange','discard'].includes(s.phase)||s.mode==='dd'&&s.phase==='play'&&s.turn===0&&!auto;
-    return '<section class="hand-panel"><div class="hand-heading"><strong>'+((s.mode==='dd'?'手牌 ':'你的手牌 · ')+hand.length+' 张')+(s.mode==='dd'&&s.landlord!==null?'<span class="role '+(s.landlord===0?'':'farmer')+'">'+(s.landlord===0?'地主':'农民')+'</span>':'')+'</strong><span>'+button('clear','清空选择','',selected.size===0)+(s.mode==='dd'?button('auto',auto?'取消托管':'托管',''):'')+'</span></div><div class="hand" data-enabled="'+enabled+'">'+rows.map(ids=>'<div class="hand-row '+(ids.length<=6?'short':'')+'" style="--count:'+Math.max(2,ids.length)+'">'+ids.map((id,i)=>card(id,{hand:true,selected:selected.has(id),i})).join('')+'</div>').join('')+'</div><div class="hand-hint">'+(s.mode==='dd'?(auto?'正在托管 · 随时可以接手':'点选 / 滑选手牌 · 再按出牌'):s.phase==='discard'?'点选要弃掉的牌，也可以一张不弃':realmSuggestedZone!==null?E.realmNames[realmSuggestedZone]+'建议已选 · 再点该界放入':'点空位自动选最优牌 · 也可手动选牌')+'</div></section>';
+    const enabled=['arrange','discard'].includes(s.phase);
+    return '<section class="hand-panel"><div class="hand-heading"><strong>你的手牌 · '+hand.length+' 张</strong><span>'+button('clear','清空选择','',selected.size===0)+'</span></div><div class="hand" data-enabled="'+enabled+'">'+rows.map(ids=>'<div class="hand-row '+(ids.length<=6?'short':'')+'" style="--count:'+Math.max(2,ids.length)+'">'+ids.map((id,i)=>card(id,{hand:true,selected:selected.has(id),i})).join('')+'</div>').join('')+'</div><div class="hand-hint">'+(s.phase==='discard'?'点选要弃掉的牌，也可以一张不弃':realmSuggestedZone!==null?E.realmNames[realmSuggestedZone]+'建议已选 · 再点该界放入':'点空位自动选最优牌 · 也可手动选牌')+'</div></section>';
   }
   const crestPaths=[
     '<path d="m2 19 8-14 8 14H2Zm12-8 2-3 6 11h-4M7 11l3 2 3-2"/>',
@@ -417,7 +356,7 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
     const movable=s.boards[0].some((row,z)=>row.length>s.locked[0][z].length);
     const headline=disc?'飞升换牌':ready?'阵法已成':reset?reset+' · 十三张重布':s.round===1?'初入凡界':'三界布阵';
     const tip=disc?'凡升灵，灵升仙 · 选牌弃掉后补足 8 张':ready?'锁阵后，四人逐界亮牌比拼':reset?'本轮跳过弃补 · 选 10 张牌重新布阵':s.round===1?'凡界放 2 张，灵界放 3 张': '带「升」的牌已锁定，填满其余空位';
-    app.innerHTML='<section class="game realm-game planning'+(ready?' arranged':'')+'">'+gameHeader('斗仙牌','第 '+s.round+' / 4 轮 · '+(disc?'弃牌换新':'暗牌布阵'))+
+    app.innerHTML='<section class="game realm-game planning'+(ready?' arranged':'')+'">'+gameHeader('斗仙卡','第 '+s.round+' / 4 轮 · '+(disc?'弃牌换新':'暗牌布阵'))+
       '<div class="realm-opponents">'+ops+'</div><div class="realm-instruction"><i class="player-stance" aria-hidden="true"></i><div><h2>'+headline+'</h2><p>'+tip+'</p></div></div>'+
       '<div class="realm-board">'+[0,1,2].map(z=>zoneHTML(s,z)).join('')+'</div><div class="turn-note"><span>我的累计 <b>'+signed(s.scores[0])+'</b></span></div><div class="actionbar">'+(disc?button('discard','保留手牌，补到 8 张','primary'):button('undo-board','撤销','ghost',!s.undo?.length)+button('reset-board','重摆','ghost',!movable)+button('auto-arrange','一键布阵','secondary')+button('commit',ready?'锁阵斗仙':'还差 '+missing+' 张','primary',!ready))+'</div>'+handHTML(s)+'</section>';
   }
@@ -494,7 +433,7 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
       desc = ready ? result.resets[0] ? result.resets[0] + (game.round === 4 ? " · 四轮收阵" : " · 下轮重新布阵") : "逐界积分与全胜加成已全部入账" : bonus ? sweep.length ? sweep.map(m => people[m.sweep] + " 全胜 " + people[m.sweep === m.p ? m.q : m.p]).join(" · ") : "本轮没有全胜，按逐界积分结算" : duel ? people[duel.p] + " 对 " + people[duel.q] + " · 第 " + (beat - 1) + " / 6 场" : beat === 8 ? "积分已汇入，准备进入下一界" : "亮牌 → 比灵力 → 积分入账",
       scoreHit = ready ? '<div class="round-score-hit ' + (result.delta[0] >= 0 ? "positive" : "negative") + '"><span>本轮入账</span><b>' + signed(result.delta[0]) + "</b><em>按灵力差结算</em></div>" : '<div class="duel-emblem">' + (duel ? "VS" : bonus ? "胜" : "阵") + "</div>",
       particles = bonus && sweep.length || ready && result.delta[0] > 0 ? rewardParticles(bonus && sweep.length > 1 || ready && result.delta[0] >= 200) : "";
-    app.innerHTML = '<section class="game realm-game duel-game ' + (ready ? "result-ready " : "") + (bonus ? "result-bonus" : "") + '">' + gameHeader("斗仙牌", "第 " + game.round + " / 4 轮 · 逐界比拼") + '<div class="realm-progress">' + E.realmNames.slice(0, nz).map((m, P) => '<span class="' + (P === world && !ready && !bonus ? "current" : P < world || ready || bonus ? "done" : "") + '">' + crest(P) + m + "</span>").join("<i>→</i>") + '<i>→</i><span class="' + (ready || bonus ? "current" : "") + '">结算</span><b class="realm-stake">灵力差结算</b></div><div class="duel-arena">' + seats + '<div class="duel-center">' + particles + "<small>ROUND 0" + game.round + "</small><h2>" + title + "</h2>" + scoreHit + "<p>" + desc + '</p><div id="clash-vfx"></div></div>' + (duel ? '<div class="duel-link link-' + duel.p + "-" + duel.q + '"></div>' : "") + '</div><div class="settlement-footer"><div class="live-scores">' + running.map((m, P) => "<span>" + people[P] + '<b class="' + (m < 0 ? "negative" : "") + '">' + signed(m) + "</b></span>").join("") + "<small>本轮" + (ready ? "总分" : "实时积分") + '</small></div><div class="result-actions">' + (ready ? button("replay-reveal", "重播", "ghost") + button("settlement-detail", "明细", "secondary") + button("study-now", "换牌复盘", "study-open") + button("next-round", game.round === 4 ? "最终排名 →" : "飞升下一轮 →", "primary") : button("my-fights", "只看我", "ghost focus-mode", false, 'aria-pressed="' + !!prefs.myFights + '"') + button("pause-reveal", game.presentationPaused ? "继续播放" : "暂停比拼", "ghost") + button("skip-reveal", "跳过动画", "secondary")) + "</div></div></section>";
+    app.innerHTML = '<section class="game realm-game duel-game ' + (ready ? "result-ready " : "") + (bonus ? "result-bonus" : "") + '">' + gameHeader("斗仙卡", "第 " + game.round + " / 4 轮 · 逐界比拼") + '<div class="realm-progress">' + E.realmNames.slice(0, nz).map((m, P) => '<span class="' + (P === world && !ready && !bonus ? "current" : P < world || ready || bonus ? "done" : "") + '">' + crest(P) + m + "</span>").join("<i>→</i>") + '<i>→</i><span class="' + (ready || bonus ? "current" : "") + '">结算</span><b class="realm-stake">灵力差结算</b></div><div class="duel-arena">' + seats + '<div class="duel-center">' + particles + "<small>ROUND 0" + game.round + "</small><h2>" + title + "</h2>" + scoreHit + "<p>" + desc + '</p><div id="clash-vfx"></div></div>' + (duel ? '<div class="duel-link link-' + duel.p + "-" + duel.q + '"></div>' : "") + '</div><div class="settlement-footer"><div class="live-scores">' + running.map((m, P) => "<span>" + people[P] + '<b class="' + (m < 0 ? "negative" : "") + '">' + signed(m) + "</b></span>").join("") + "<small>本轮" + (ready ? "总分" : "实时积分") + '</small></div><div class="result-actions">' + (ready ? button("replay-reveal", "重播", "ghost") + button("settlement-detail", "明细", "secondary") + button("study-now", "换牌复盘", "study-open") + button("next-round", game.round === 4 ? "最终排名 →" : "飞升下一轮 →", "primary") : button("my-fights", "只看我", "ghost focus-mode", false, 'aria-pressed="' + !!prefs.myFights + '"') + button("pause-reveal", game.presentationPaused ? "继续播放" : "暂停比拼", "ghost") + button("skip-reveal", "跳过动画", "secondary")) + "</div></div></section>";
     if(ready){
       const m = app.querySelector(".duel-center");
       m.querySelector("h2").textContent = "第 " + result.round + " 轮 · " + (result.delta[0] > 0 ? "本轮大捷" : result.delta[0] === 0 ? "平分秋色" : "本轮结算");
@@ -590,10 +529,6 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
     }
   }
   function finish(quiet = false) {
-    if ((active == null ? void 0 : active.mode) === "dd") {
-      ddFinish(quiet);
-      return;
-    }
     const game = active;
     if (!game) return;
     stopTimers();
@@ -624,7 +559,7 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
         p: h,
         score: w
       }) => '<div class="podium-row ' + (h === 0 ? "self" : "") + '"><i>' + (1 + game.scores.filter(X => X > w).length) + "</i>" + avatar(h, false, w === standings[0].score ? "proud" : "") + "<span>" + c + "</span><b>" + signed(w) + "</b></div>").join(""),
-      controls = '<div class="btnrow">' + button("finish-home", "回小馆", "secondary") + (!game.day&&prefs.journey.lastRetry!==H.today()?button("hero-retry","今日重打","secondary",false,'aria-label="每日一次，同牌重打，成绩照常计入"'):"") + button("again", game.day?"再次挑战":"再来一局", "primary") + "</div>",
+      controls = '<div class="btnrow">' + button("finish-home", "回大厅", "secondary") + (!game.day&&prefs.journey.lastRetry!==H.today()?button("hero-retry","今日重打","secondary",false,'aria-label="每日一次，同牌重打，成绩照常计入"'):"") + button("again", game.day?"再次挑战":"再来一局", "primary") + "</div>",
       total = '<div class="finisher"><i style="--champion:'+standings[0].p+'"></i><div><strong>本局魁首　'+standings[0].name+'</strong><p class="victor-say">四轮比拼，胜负已定</p></div></div><div class="victory"><h2>' + title + '</h2><div class="result-number">' + signed(game.scores[0]) + "</div><small>四轮总积分</small></div>";
     modal("本局小记", '<div class="results-grid"><div class="podium">' + details + Jade.review(game.results,button,signed) + '</div><div class="medals">' + total + publishPanel() + socialControls(true) + controls + "</div></div>", "finish");
     if(game.milestone)overlay.querySelector(".modal-head h2").textContent="本局小记　·　"+game.milestone;
@@ -635,7 +570,6 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
     }
   }
   function afterAction() {
-    left = 25;
     selected.clear();
     realmSuggestedZone = null;
     persist();
@@ -670,7 +604,7 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
     }
   }
   function schedule() {
-    clearInterval(clockTimer);clearTimeout(timer);
+    clearTimeout(timer);
     if (view !== "game" || !active || modalKind || document.hidden || busy) return;
     const game = active;
     if (game.mode === "realm") {
@@ -716,89 +650,19 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
           } else realmDuelCue(r);
         }, s * (1 - a));
       }
-      return;
-    }
-    if (game.phase !== "over") {
-      if (game.phase === "redeal") {
-        timer = setTimeout(() => {
-          active = E.newDD(game.seed + 271 >>> 0);
-          active.difficulty = sessionDifficulty;
-          afterAction();
-          sound("deal");
-        }, 900);
-        return;
-      }
-      if (game.phase === "double" && auto) {
-        timer = setTimeout(() => {
-          E.doubleDD(game, false, sessionDifficulty);
-          afterAction();
-        }, 400);
-        return;
-      }
-      if (["bid", "play"].includes(game.phase)) {
-        if (game.turn !== 0 || auto) {
-          timer = setTimeout(() => {
-            if (active === game) try {
-              const t = game.turn;
-              if (game.phase === "bid") {
-                const s = game.candidate === null ? 10 : 15,
-                  a = E.strength(game.hands[t]) >= s + (sessionDifficulty === 0 ? 2 : 0);
-                E.bid(game, t, a);
-                sound("tap");
-                voice(t, a ? "bid_yes" : "bid_no");
-              } else {
-                const s = E.aiMove(E.ddView(game, t), sessionDifficulty);
-                doPlay(t, s);
-              }
-              afterAction();
-            } catch (t) {
-              toast("牌友稍等：" + t.message);
-            }
-          }, prefs.speed === 1 ? 950 : 250);
-        } else {
-          lastTick = Date.now();
-          clockTimer = setInterval(() => {
-            if (document.hidden || modalKind) return;
-            const t = Date.now(),
-              s = Math.floor((t - lastTick) / 1e3);
-            if (!s) return;
-            left = Math.max(0, left - s);
-            lastTick = t;
-            const a = document.getElementById("countdown");
-            if (a) {
-              a.textContent = left;
-            }
-            if (left === 0) {
-              if (game.phase === "bid") {
-                E.bid(game, 0, false);
-              } else {
-                doPlay(0, E.aiMove(E.ddView(game, 0), sessionDifficulty));
-              }
-              toast("超时，已为你完成这一步");
-              afterAction();
-            }
-          }, 250);
-        }
-      }
     }
   }
   function updateSelection() {
-    if (document.querySelectorAll(".hand [data-card]").forEach(e => {
+    document.querySelectorAll(".hand [data-card]").forEach(e => {
       const t = selected.has(Number(e.dataset.card));
       e.classList.toggle("selected", t);
       e.setAttribute("aria-pressed", String(t));
-    }), document.querySelectorAll('[data-action="clear"]').forEach(e => e.disabled = selected.size === 0), active.mode === "dd") {
-      const e = document.querySelector('[data-action="play"]');
-      if (e) {
-        e.disabled = !E.beats(E.classify([...selected], active.last && active.last.combo), active.last && active.last.combo);
-        e.textContent = "出牌" + (selected.size ? " " + selected.size : "");
-      }
-    } else {
-      updatePreview();
-      const e = document.querySelector('[data-action="discard"]');
-      if (e) {
-        e.textContent = selected.size ? "弃 " + selected.size + " 张，补到 8 张" : "保留手牌，补到 8 张";
-      }
+    });
+    document.querySelectorAll('[data-action="clear"]').forEach(e=>e.disabled=selected.size===0);
+    updatePreview();
+    const e = document.querySelector('[data-action="discard"]');
+    if (e) {
+      e.textContent = selected.size ? "弃 " + selected.size + " 张，补到 8 张" : "保留手牌，补到 8 张";
     }
   }
   function selectCard(id, on) {
@@ -814,13 +678,11 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
     updateSelection();
   }
   function leave() {
-    modal("歇一会儿？", "<p>" + esc(store.notice() || "这局会留在当前设备，回来后可以继续。") + '</p><div class="btnrow">' + button("pause-home", "回小馆", "secondary") + button("close", "继续打牌", "primary") + "</div>", "pause");
+    modal("歇一会儿？", "<p>" + esc(store.notice() || "这局会留在当前设备，回来后可以继续。") + '</p><div class="btnrow">' + button("pause-home", "回大厅", "secondary") + button("close", "继续打牌", "primary") + "</div>", "pause");
   }
   function showLog() {
-    if (active.mode === "dd") modal("这一局的出牌", active.log.length ? active.log.slice().reverse().map(e => '<div class="log-entry"><span>' + (e.player === null ? "牌桌" : people[e.player]) + " · " + esc(e.text) + '</span><div class="played-cards">' + cards(e.cards) + "</div></div>").join("") : "<p>还没有出牌记录。</p>", "log");else {
       const e = active.phase === "result" && !revealState().ready ? active.results.slice(0, -1) : active.results;
       modal("修行小记", roster.log(active,e.length)+(e.length ? e.map(t => '<div class="result-detail"><span>第 ' + t.round + " 轮</span><b>" + signed(t.delta[0]) + " 分</b></div>").join("") : "<p>本轮比拼尚未结束。</p>") + '<p class="pause-note">这里只展示已完成比拼的轮次，不提前透露当前结算。</p>', "log");
-    }
   }
   function settlementDetail() {
     const e = active.results[active.results.length - 1],
@@ -969,23 +831,9 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
         render();
         return;
       }
-      if (command === "intro-dd") {
-        ddIntro();
-        return;
-      }
-      if (command === "resume-dd") {
-        if (ddSlot) {
-          openDD(true);
-        }
-        return;
-      }
-      if (command === "dd-records" || command === "realm-records") {
-        renderRecords(command === "dd-records");
-        return;
-      }
       if (command === "intro-realm") {
         ParlorFX.preloadSpells();
-        intro("realm");
+        intro();
         return;
       }
       if (command === "reward-author") {
@@ -1025,7 +873,7 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
       if (command === "difficulty") {
         prefs.difficulty = Number(el.dataset.value);
         persist();
-        intro(introMode);
+        intro();
         return;
       }
       if (command === "settings") {
@@ -1048,23 +896,15 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
         return;
       }
       if (command === "intro-help" || command === "game-help") {
-        modal("玩法说明", (command === "intro-help" ? introMode : active.mode) === "dd" ? ddRules() : rulesHTML(), command==="intro-help"&&overlay.querySelector(".gate")?"intro-rules":"rules");
+        modal("玩法说明", rulesHTML(), command==="intro-help"&&overlay.querySelector(".gate")?"intro-rules":"rules");
         return;
       }
       if (command === "start") {
-        if (introMode === "dd") {
-          openDD(false);
-        } else {
-          start();
-        }
+        start();
         return;
       }
       if (command === "again") {
-        if (active.mode === "dd") {
-          openDD(false);
-        } else {
-          roster.again(active);
-        }
+        roster.again(active);
         return;
       }
       if (command === "resume") {
@@ -1101,51 +941,6 @@ const r=el.getBoundingClientRect(),stage=window.ParlorStage,dx=(f.x-r.left)/stag
       if (command === "clear") {
         selected.clear();
         realmSuggestedZone = null;
-        updateSelection();
-        return;
-      }
-      if (command === "auto") {
-        auto = !auto;
-        selected.clear();
-        render();
-        return;
-      }
-      if (command === "bid-yes" || command === "bid-no") {
-        const c = command === "bid-yes";
-        E.bid(active, 0, c);
-        sound();
-        voice(0, c ? "bid_yes" : "bid_no");
-        afterAction();
-        return;
-      }
-      if (command === "double-yes" || command === "double-no") {
-        E.doubleDD(active, command === "double-yes", sessionDifficulty);
-        afterAction();
-        return;
-      }
-      if (command === "redeal") {
-        active = E.newDD(active.seed + 271 >>> 0);
-        active.difficulty = sessionDifficulty;
-        afterAction();
-        return;
-      }
-      if (command === "play" || command === "pass") {
-        doPlay(0, command === "pass" ? [] : [...selected]);
-        afterAction();
-        return;
-      }
-      if (command === "hint") {
-        const c = active.last && active.last.combo,
-          h = hintMoves(active.hands[0], c);
-        if (!h.length) {
-          doPlay(0, []);
-          afterAction();
-          toast("没有能管住的牌，已自动不出");
-          return;
-        }
-        const w = [...selected].sort((D, fe) => D - fe).join(","),
-          X = h.findIndex(D => D.cards.slice().sort((fe, B) => fe - B).join(",") === w);
-        selected = new Set(h[(X + 1) % h.length].cards);
         updateSelection();
         return;
       }

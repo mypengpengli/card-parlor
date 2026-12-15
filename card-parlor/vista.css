@@ -112,12 +112,12 @@
 .finisher strong{font:700 21px/1.5 STKaiti,KaiTi,serif;letter-spacing:3px}
 .finisher .victor-say{font-size:15px;line-height:1.35;margin:4px 0;color:#fff9de;min-width:170px}
 #voice-caption.layout-podium{opacity:0!important}
-.modal[aria-label="斗仙牌"]{color:#fff4d8;border:1px solid #efd3a2;background:linear-gradient(120deg,#051a2ef7 20%,#061d31cf 95%),url('./realms.webp') center 50%/100% 301%}
-.modal[aria-label="斗仙牌"] .iconbtn,.modal[aria-label="斗仙牌"] .ghost,.modal[aria-label="斗仙牌"] p{color:#dce9f4}
-.modal[aria-label="斗仙牌"] .difficulty button{color:#e0ebec;background:#0f233cb0;border:1px solid #b4d2da6b}
-.modal[aria-label="斗仙牌"] .difficulty .active{color:#2b1a0f;background:linear-gradient(#ffeec2,#ffc573);border-color:#fff0bd}
-.modal[aria-label="斗仙牌"] .intro-details span{background:#192c40db;border-color:#dbd6c260;color:#cce1f0}
-.modal[aria-label="斗仙牌"] .intro-details b{color:#ffdf9f}
+.modal[aria-label="斗仙卡"]{color:#fff4d8;border:1px solid #efd3a2;background:linear-gradient(120deg,#051a2ef7 20%,#061d31cf 95%),url('./realms.webp') center 50%/100% 301%}
+.modal[aria-label="斗仙卡"] .iconbtn,.modal[aria-label="斗仙卡"] .ghost,.modal[aria-label="斗仙卡"] p{color:#dce9f4}
+.modal[aria-label="斗仙卡"] .difficulty button{color:#e0ebec;background:#0f233cb0;border:1px solid #b4d2da6b}
+.modal[aria-label="斗仙卡"] .difficulty .active{color:#2b1a0f;background:linear-gradient(#ffeec2,#ffc573);border-color:#fff0bd}
+.modal[aria-label="斗仙卡"] .intro-details span{background:#192c40db;border-color:#dbd6c260;color:#cce1f0}
+.modal[aria-label="斗仙卡"] .intro-details b{color:#ffdf9f}
 .planning .realm-instruction.aiming .player-stance,.arranged .player-stance{animation:hero-step .29s cubic-bezier(.16,.8,.39,1) both}
 @keyframes hero-step{0%{transform:translateX(-6px) rotate(-5deg)}68%{transform:translateX(4px) rotate(2deg)}100%{transform:none}}
 .realm-game .hand.deal-in .playing-card{animation:fan-hand .29s cubic-bezier(.2,.95,.38,1) calc(var(--i)*26ms) both}
@@ -143,9 +143,9 @@
 .realm-sky.world-change:before{content:'';position:absolute;inset:0;background:linear-gradient(117deg,transparent 35%,var(--accent) 51%,transparent 65%);animation:sky-light .55s ease-out both}
 @keyframes sky-light{0%{opacity:0;transform:translateX(-48%)}35%{opacity:.29}100%{opacity:0;transform:translateX(48%)}}
 .planning .realm-instruction .player-stance{width:80px;height:80px}
-.modal[aria-label="斗仙牌"] .difficulty{background:#05192c91;border:1px solid #b696654f;gap:5px}
-.modal[aria-label="斗仙牌"] .difficulty button{font-size:16px;letter-spacing:2px;border-radius:6px}
-.modal[aria-label="斗仙牌"] .modal-head{color:#ffe3ae}
+.modal[aria-label="斗仙卡"] .difficulty{background:#05192c91;border:1px solid #b696654f;gap:5px}
+.modal[aria-label="斗仙卡"] .difficulty button{font-size:16px;letter-spacing:2px;border-radius:6px}
+.modal[aria-label="斗仙卡"] .modal-head{color:#ffe3ae}
 .planning .turn-note span{background:#061829b5;padding:5px 10px;border-radius:6px}
 .planning .hand-heading button:disabled{opacity:0;pointer-events:none}
 .planning .zone.closed{pointer-events:none}

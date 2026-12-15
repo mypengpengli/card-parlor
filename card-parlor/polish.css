@@ -15,7 +15,6 @@
 .realm-game .zone.closed{pointer-events:none}
 .realm-game .zone.closed .playing-card{pointer-events:none}
 .intro-details span{text-align:center}
-.dd-game{background-image:linear-gradient(0deg,#153e35 35%,#193f34ed 70%,#173d31d9),url('./teahouse.webp');background-size:cover;background-position:center}
 .realm-game{background-image:linear-gradient(0deg,#222d40 35%,#34384fe8 75%,#33364be3),url('./teahouse.webp');background-size:cover;background-position:center}
 .round-results .reveal-player .played-cards{overflow:visible}
 .result-actions{position:sticky;bottom:0;background:#262e43f2;padding-top:12px;backdrop-filter:blur(8px);z-index:5}

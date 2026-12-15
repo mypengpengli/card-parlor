@@ -14,12 +14,10 @@
   "heroes-ui.js",
   "heroes.css",
   "heroes.js",
-  "icon.png",
   "icon.svg",
   "index.html",
   "jade.css",
   "jade.js",
-  "landlord.js",
   "landscape.css",
   "platform.js",
   "polish.css",
@@ -56,7 +54,6 @@
   "teahouse.webp",
   "vista.css",
   "voice-data.js",
-  "voice-dd.js",
   "voice-realm-data.js",
   "voice.js"
 ]

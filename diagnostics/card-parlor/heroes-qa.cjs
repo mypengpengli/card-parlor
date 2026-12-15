@@ -19,6 +19,13 @@ const play=async n=>{for(let i=0;i<n;i++){
  if(await btn('discard').count())await go('discard');
  await go('auto-arrange');await go('commit');await btn('skip-reveal').waitFor();await go('skip-reveal');await go('next-round');
 }};
+assert.equal(await page.title(),'斗仙卡');
+assert.equal(await page.locator('.shrine .playing-card, .dd-entry, [data-action=intro-dd]').count(),0);
+assert.doesNotMatch(await page.locator('.shrine').innerText(),/牌|地主|小馆|♠|♦|♥|♣/);
+assert.equal(await page.evaluate(()=>typeof Parlor.newDD),'undefined');
+await go('hero-fan');assert.equal(await page.locator('.hero-tile').count(),6);await go('close');
+await go('records');assert.equal(await btn('dd-records').count(),0);await go('lobby');
+await go('intro-realm');await go('difficulty');await go('close');
 await shot('home');
 await page.setViewportSize({width:900,height:1200});await shot('cover');
 await page.setViewportSize({width:390,height:844});await go('hero-pick');await shot('portrait');
@@ -33,7 +40,7 @@ assert.equal(g.seed,retry.seed);assert.deepEqual(g.party,retry.party);assert.not
 await page.reload();await go('hero-day');await go('hero-daily');const daily=(await state()).active;
 await play(4);await go('publish-score');await go('again');await go('hero-daily');
 assert.deepEqual(daily.hands,(await state()).active.hands);
-assert.deepEqual(await page.evaluate(()=>calls.filter(x=>x.score!==undefined).map(x=>x.board)),[5]);await page.reload();await shot('resume');await go('intro-dd');await shot('landlord');await go('close');
+assert.deepEqual(await page.evaluate(()=>calls.filter(x=>x.score!==undefined).map(x=>x.board)),[5]);await page.reload();await shot('resume');assert.equal(await btn('intro-dd').count(),0);
 
 await require('./cast-guide.cjs')(page);
 assert.deepEqual(errors,[]);console.log('ok');

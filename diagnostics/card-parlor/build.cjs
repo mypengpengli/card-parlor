@@ -7,11 +7,11 @@ const esbuild=deps('esbuild'),{zipSync,unzipSync}=deps('fflate');
 const {version}=require('../../package.json');
 assert.match(version,/^\d+\.\d+\.\d+$/);
 const dist=path.join(root,'card-parlor-dist-v'+version);
-const stem='牌局小馆-v'+version,delivery=path.join(root,'submission',stem);
+const stem='斗仙卡-v'+version,delivery=path.join(root,'submission',stem);
 const archive=path.join(delivery,stem+'.zip');
 const files=require('./files.json'),payload={};
 assert.equal(files.length,new Set(files).size);
-const speech=new Set(['voice-data.js','voice-realm-data.js','voice-dd.js']);
+const speech=new Set(['voice-data.js','voice-realm-data.js']);
 const forbidden=/\bfetch\s*\(|XMLHttpRequest|new\s+(?:WebSocket|EventSource|RTCPeerConnection|(?:Shared)?Worker|Function)\b|navigator\.(?:geolocation|clipboard|serviceWorker|bluetooth|usb|hid|serial|credentials|locks)|\beval\s*\(|WebAssembly|window\.(?:open|prompt)\s*\(|location\.(?:href\s*=|assign\s*\()|\.download\s*=|https?:\/\//i;
 for(const name of files){
   assert.match(name,/^[a-z0-9-]+\.(js|css|webp|png|svg|html)$/);
@@ -26,6 +26,7 @@ for(const name of files){
   }
   if(/\.(?:html|js|css)$/.test(name)){
     const text=bytes.toString('utf8');
+    assert.doesNotMatch(text,/斗仙牌|牌局小馆|斗地主|intro-dd|dd-entry|点牌选将|landlord\.js|voice-dd\.js/);
     assert(!forbidden.test(text),'Unsupported platform capability in '+name);
     if(!name.endsWith('.js')){
       for(const [,ref] of text.matchAll(/(?:src=|href=|url\()\s*['"]?([^'")\s]+)/g)){
@@ -48,6 +49,6 @@ fs.mkdirSync(dist,{recursive:true});
 fs.mkdirSync(delivery,{recursive:true});
 for(const name of files)fs.writeFileSync(path.join(dist,name),payload[name]);
 fs.writeFileSync(archive,zip);
-fs.writeFileSync(path.join(delivery,'图标.png'),payload['icon.png']);
+fs.copyFileSync(path.join(source,'icon.png'),path.join(delivery,'图标.png'));
 fs.copyFileSync(path.join(root,'docs/cover.png'),path.join(delivery,'封面.png'));
 console.log({archive,files:files.length,bytes:zip.length,sha256:createHash('sha256').update(zip).digest('hex')});

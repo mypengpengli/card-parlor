@@ -1,8 +1,8 @@
 {
   "name": "card-parlor",
   "private": true,
-  "version": "2.6.1",
-  "description": "小红书《牌局小馆》和 TapTap《斗仙牌》横屏卡牌游戏",
+  "version": "2.7.0",
+  "description": "小红书《斗仙卡》和 TapTap《斗仙牌》横屏卡牌游戏",
   "scripts": {
     "start": "node diagnostics/start.mjs",
     "start:xhs": "node diagnostics/card-parlor/server.mjs",

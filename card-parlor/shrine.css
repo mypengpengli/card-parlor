@@ -19,8 +19,6 @@
 .wuxia-2{top:-35px;left:144px}.wuxia-2 i{background-position:0 66.666%;transform:scaleX(-1)}
 .wuxia-3{right:-10px;top:95px}.wuxia-3 i{background-position:66.666% 100%;transform:scaleX(-1)}
 .moon-fan{position:absolute;left:50%;top:48%;animation:drift 4s ease-in-out infinite}
-.moon-fan .playing-card{position:absolute;top:-47px;left:-36px;width:72px;height:100px;transform-origin:50% 115%;box-shadow:0 4px 15px #06162980;border:2px solid #ecc07c}
-.moon-fan .playing-card:first-child{transform:rotate(-27deg)}.moon-fan .playing-card:last-child{transform:rotate(27deg)}
 @keyframes drift{50%{transform:translateY(-6px)}}
 .shrine footer{position:absolute;bottom:0;left:4%;right:4%;height:70px;display:flex;gap:16px;align-items:center;border-top:1px solid #ffe6af45}
 .shrine footer button,.fresh{background:transparent;color:#fff1d2;letter-spacing:2px;font-size:16px;padding:11px 16px}
@@ -46,23 +44,6 @@
 .modal[aria-label="仙法图鉴"]{overflow:hidden}
 .realm-game .hand-row .playing-card{height:86px}
 .realm-game .hand-hint{font-size:11px;line-height:14px;color:#cedfe5}
-.shrine .moon-fan .playing-card{height:94px;width:65px}
-.shrine footer .dd-entry{margin-left:auto;padding:10px 15px;min-height:43px;background:linear-gradient(130deg,#174541ed,#133339ed);border:1px solid #90beaa99;color:#e2f1d6;border-radius:8px;font-size:16px;letter-spacing:1px;position:relative}
-.shrine footer .dd-entry.saved:after{content:'';position:absolute;right:-2px;top:-2px;width:8px;height:8px;border-radius:50%;background:#ffce73;box-shadow:0 0 6px #e9a740}
-
-.dd-game .hand-panel{padding-inline:calc(var(--edge-guard) + 96px)}
-.dd-game .hand-heading strong{max-width:86px;white-space:nowrap}.dd-game .hand-heading .role{display:table;margin:6px 0 0}
-.dd-game .hand-row .playing-card{width:72px;padding:7px 4px;margin-left:clamp(-47px,calc((100% - 72px) / max(1,var(--count) - 1) - 72px),-8px)}
-.dd-game .hand-row .playing-card:first-child{margin-left:0}
-.dd-game .hand-row .card-corner{font-size:24px;width:21px}
-.dd-game .hand-row .joker .card-corner{font-size:18px}
-#voice-caption.layout-dd{padding:5px 11px;max-width:173px;font-size:14px}
-#voice-caption.layout-dd.seat-0{top:77px;bottom:auto;left:50%}
-#voice-caption.layout-dd.seat-1,#voice-caption.layout-dd.seat-2{top:255px;bottom:auto}
-#voice-caption.layout-dd.seat-1{right:var(--edge-guard)}
-#voice-caption.layout-dd.seat-2{left:var(--edge-guard)}
-#voice-caption.layout-dd strong{display:inline;margin:0 7px 0 0}
-#voice-caption.layout-dd span{display:inline}
 
 
 

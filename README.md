@@ -1,10 +1,10 @@
-# 斗仙牌 · 双平台源码
+# 斗仙卡与斗仙牌 · 双平台源码
 
 四名牌手在凡界、灵界、仙界布阵，四轮后按总积分排名。经典斗仙和仙法斗仙分别计分。选用角色后，每局能施展一次专属技能。
 
 | 平台 | 版本 | 源码 | 平台差异 |
 | --- | --- | --- | --- |
-| 小红书《牌局小馆》 | 2.6.1 | [card-parlor](card-parlor/) | 今日同局、每日限免、成就解锁、战绩分享，另有三人斗地主 |
+| 小红书《斗仙卡》 | 2.7.0 | [card-parlor](card-parlor/) | 今日同局、每日限免、成就解锁、战绩分享，仅保留斗仙玩法 |
 | TapTap《斗仙牌》 | 1.1.3 | [taptap-douxian/src](taptap-douxian/src/) | 纯斗仙牌，首局保护后可自选激励视频，领再战券或解锁角色 24 小时 |
 
 ![首次可用时，顶部提示点此施法，手牌右上方也可以操作](docs/arrange.png)
@@ -40,7 +40,7 @@ npm run test:ui
 
 | 构建命令 | 本地产物 | 压缩包入口 |
 | --- | --- | --- |
-| `npm run build:xhs` | `submission/牌局小馆-v2.6.1/牌局小馆-v2.6.1.zip`，同目录有封面和图标 | `index.html` |
+| `npm run build:xhs` | `submission/斗仙卡-v2.7.0/斗仙卡-v2.7.0.zip`，同目录有封面和图标 | `index.html` |
 | `npm run build:tap` | `taptap-douxian/dist/douxian-taptap-v1.1.3.zip` 与校验文件 | `douxian/index.html` |
 
 构建产物由源码生成，Git 仓库不跟踪 ZIP、依赖目录和本机测试报告。Windows 上原有的 `npm run build:win` 仍能构建小红书版。
@@ -53,7 +53,7 @@ npm run test:ui
 | --- | --- |
 | 大厅、操作、结算 | `index.html`、`app.js`、`jade.js` 和各场景 CSS |
 | 选将、提示、回溯与技能 | `heroes.js`、`heroes-ui.js`、`heroes.css` |
-| 计分、布阵、AI 和复盘 | `engine.js`、`study.js`，小红书版另有 `landlord.js` |
+| 计分、布阵、AI 和复盘 | `engine.js`、`study.js` |
 | 战斗、音效、语音 | `battle.js`、`feel.js`、`effects.js`、`sound.js`、`voice.js` |
 | 客户端、安全区、存档、榜单 | 各自的 `platform.js`、`stage.js`、`save.js` 和 `rank.js` |
 
